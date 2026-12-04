@@ -855,10 +855,11 @@ export default {
     .ask-gpgc {
         --ask-depth: 16px;
         --ask-perspective: 640px;
-        --ask-tilt-x: -10deg;
-        --ask-tilt-y: -15deg;
-        --ask-cursor-tilt: 2deg;
-        --ask-travel-x: 5px;
+        --ask-tilt-x: -5deg;
+        --ask-tilt-y: -4deg;
+        --ask-tilt-z: 0deg;
+        --ask-cursor-tilt: 1deg;
+        --ask-travel-x: 3px;
         --ask-travel-y: 3px;
         --ask-float: 3px;
         top: calc(16px + env(safe-area-inset-top, 0px));
@@ -866,8 +867,8 @@ export default {
     }
 
     .ask-gpgc--open {
-        --ask-tilt-x: -4deg;
-        --ask-tilt-y: -4deg;
+        --ask-tilt-x: -3deg;
+        --ask-tilt-y: -2deg;
         --ask-travel-x: 2px;
         width: min(310px, calc(100vw - max(64px, 8vh)));
     }

@@ -9,35 +9,37 @@
                 aria-label="Catalog position"
             >
                 <div class="spatial-staff">
-                    <div class="spatial-staff-lines" aria-hidden="true"></div>
-                    <span class="spatial-clef" aria-hidden="true">𝄞<span>8</span></span>
-                    <div class="spatial-key-signature" aria-hidden="true">
-                        <span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span>
-                    </div>
+                    <div class="spatial-notation" aria-hidden="true">
+                        <div class="spatial-staff-lines"></div>
+                        <span class="spatial-clef">𝄞<span>8</span></span>
+                        <div class="spatial-key-signature">
+                            <span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span>
+                        </div>
 
-                    <div class="spatial-notes" aria-hidden="true">
-                        <span
-                            v-for="note in staffNotes"
-                            :key="note.index"
-                            class="spatial-note"
-                            :class="{ 'spatial-note-stem-down': note.stemDown }"
-                            :style="note.style"
-                        >
+                        <div class="spatial-notes">
                             <span
-                                v-for="head in note.heads"
-                                :key="head.id"
-                                class="spatial-note-head"
-                                :style="{ top: head.offset + 'px' }"
-                                :title="head.pitch"
+                                v-for="note in staffNotes"
+                                :key="note.index"
+                                class="spatial-note"
+                                :class="{ 'spatial-note-stem-down': note.stemDown }"
+                                :style="note.style"
                             >
                                 <span
-                                    v-if="head.ledger !== undefined"
-                                    class="spatial-note-ledger"
-                                    :style="{ top: 3 + head.ledger + 'px' }"
-                                ></span>
-                                <span v-if="head.natural" class="spatial-note-natural">♮</span>
+                                    v-for="head in note.heads"
+                                    :key="head.id"
+                                    class="spatial-note-head"
+                                    :style="{ top: head.offset + 'px' }"
+                                    :title="head.pitch"
+                                >
+                                    <span
+                                        v-if="head.ledger !== undefined"
+                                        class="spatial-note-ledger"
+                                        :style="{ top: 3 + head.ledger + 'px' }"
+                                    ></span>
+                                    <span v-if="head.natural" class="spatial-note-natural">♮</span>
+                                </span>
                             </span>
-                        </span>
+                        </div>
                     </div>
 
                     <input
@@ -1446,9 +1448,22 @@ export default {
 }
 
 .spatial-staff {
+    --staff-scale: 1;
+    --staff-width: 176px;
+    --staff-height: 54px;
     position: relative;
-    width: 176px;
-    height: 54px;
+    width: calc(var(--staff-width) * var(--staff-scale));
+    height: max(44px, calc(var(--staff-height) * var(--staff-scale)));
+}
+
+.spatial-notation {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--staff-width);
+    height: var(--staff-height);
+    transform: scale(var(--staff-scale));
+    transform-origin: top left;
+    pointer-events: none;
 }
 
 .spatial-staff-lines {
@@ -1672,6 +1687,17 @@ export default {
 /* MOBILE */
 
 @media (max-width: 768px) {
+    .spatial-staff {
+        --staff-scale: 0.8;
+    }
+
+    .spatial-scroll-count {
+        top: 46px;
+    }
+
+    .spatial-arrows {
+        top: calc(70px + env(safe-area-inset-top, 0px));
+    }
 
     .spatial-release {
         top: 44%;

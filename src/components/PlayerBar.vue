@@ -1961,15 +1961,15 @@ input:focus-visible {
     .player-scene.expanded {
         --depth: 24px;
         --perspective: 520px;
-        --tilt-x: 14deg;
-        --tilt-y: -18deg;
+        --tilt-x: 6deg;
+        --tilt-y: -4deg;
         --tilt-z: 0deg;
         --rest-x: 2deg;
-        --rest-y: -3deg;
-        --cursor-x: 2deg;
-        --cursor-y: 2deg;
-        --cursor-travel-x: 8px;
-        --cursor-travel-y: 4px;
+        --rest-y: -2deg;
+        --cursor-x: 1deg;
+        --cursor-y: 1deg;
+        --cursor-travel-x: 4px;
+        --cursor-travel-y: 3px;
         --float-down: 2px;
         --float-up: 7px;
         --float-roll: 0deg;
@@ -1983,10 +1983,8 @@ input:focus-visible {
     }
 
     .player-scene.mobile-expanded {
-        --tilt-x: 4deg;
-        --tilt-y: -4deg;
-        --tilt-z: 0deg;
-        --rest-y: -3deg;
+        --tilt-x: 3deg;
+        --tilt-y: -2deg;
         --cursor-travel-x: 1px;
         --perspective: 800px;
         /* Leave room for the projected right edge next to the navigation. */
