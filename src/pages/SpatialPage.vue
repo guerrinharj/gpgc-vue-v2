@@ -10,6 +10,7 @@
             @touchstart.passive="onTouchStart"
             @touchmove.prevent="onTouchMove"
             @touchend="touchY = null"
+            @touchcancel="touchY = null"
             @pointermove="onPointerMove"
             @pointerleave="onPointerLeave"
         >
@@ -116,6 +117,10 @@
             @close="closeEntry"
             @play-track="playTrack"
             @open-release="openLinkedRelease"
+            @scene-wheel="onWheel"
+            @scene-touch-start="onTouchStart"
+            @scene-touch-move="onTouchMove"
+            @scene-touch-end="touchY = null"
         />
     </main>
 </template>
@@ -366,10 +371,6 @@ export default {
         };
 
         function move(position) {
-            if (modalEntry.value) {
-                return;
-            }
-
             destination = clamp(
                 position,
                 0,
@@ -388,10 +389,7 @@ export default {
         }
 
         function onWheel(event) {
-            if (
-                modalEntry.value ||
-                records.value.length < 2
-            ) {
+            if (records.value.length < 2) {
                 return;
             }
 
@@ -413,10 +411,7 @@ export default {
         }
 
         function onTouchMove(event) {
-            if (
-                touchY.value == null ||
-                modalEntry.value
-            ) {
+            if (touchY.value == null) {
                 return;
             }
 

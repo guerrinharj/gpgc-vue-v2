@@ -7,27 +7,28 @@
         <div
             v-if="visible"
             class="entry-overlay"
-            :class="{ 'entry-overlay--release': section === 'releases' }"
             role="presentation"
             @click.self="requestClose"
-            @pointermove.passive="trackReleasePointer"
-            @pointerleave="resetReleasePointer"
+            @wheel.self.prevent="$emit('scene-wheel', $event)"
+            @touchstart.self.passive="$emit('scene-touch-start', $event)"
+            @touchmove.self.prevent="$emit('scene-touch-move', $event)"
+            @touchend.self="$emit('scene-touch-end')"
+            @touchcancel.self="$emit('scene-touch-end')"
+            @pointermove.passive="trackEntryPointer"
+            @pointerleave="resetEntryPointer"
         >
             <div
-                ref="releaseScene"
+                ref="entryFrame"
                 class="entry-frame"
-                :class="{ 'entry-frame--release': section === 'releases' }"
-                :style="releasePose"
+                :style="entryPose"
             >
                 <div class="entry-float">
                     <div class="entry-box">
-                        <template v-if="section === 'releases'">
-                            <div class="entry-face entry-face--left" aria-hidden="true"></div>
-                            <div class="entry-face entry-face--right" aria-hidden="true"></div>
-                            <div class="entry-face entry-face--top" aria-hidden="true"></div>
-                            <div class="entry-face entry-face--bottom" aria-hidden="true"></div>
-                            <div class="entry-face entry-face--back" aria-hidden="true"></div>
-                        </template>
+                        <div class="entry-face entry-face--left" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--right" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--top" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--bottom" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--back" aria-hidden="true"></div>
                         <section
                             ref="dialog"
                             class="entry-dialog"
@@ -448,7 +449,7 @@ import {
     useStore,
 } from 'vuex';
 
-let nextReleaseSide = Math.random() < 0.5 ? -1 : 1;
+const nextEntrySide = new Map();
 
 export default {
     name: 'EntryModal',
@@ -479,33 +480,33 @@ export default {
         'close',
         'play-track',
         'open-release',
+        'scene-wheel',
+        'scene-touch-start',
+        'scene-touch-move',
+        'scene-touch-end',
     ],
 
     setup(props, { emit }) {
         const store = useStore();
 
         const dialog = ref(null);
-        const releaseScene = ref(null);
-        const releaseMotion = window.matchMedia('(min-width: 701px) and (prefers-reduced-motion: no-preference)');
-        let releasePose;
-        if (props.section === 'releases') {
-            const side = nextReleaseSide;
-            nextReleaseSide *= -1;
-            releasePose = {
-                '--release-tilt-x': (2 + Math.random() * 4) + 'deg',
-                '--release-tilt-y': side * (5 + Math.random() * 3) + 'deg',
-                '--release-tilt-z': (Math.random() * 4 - 2) + 'deg',
-                '--release-perspective-x': side > 0 ? '0%' : '100%',
-            };
-        }
+        const entryFrame = ref(null);
+        const entryMotion = window.matchMedia('(min-width: 701px) and (prefers-reduced-motion: no-preference)');
+        const side = nextEntrySide.get(props.section) ?? (Math.random() < 0.5 ? -1 : 1);
+        nextEntrySide.set(props.section, -side);
+        const entryPose = {
+            '--entry-tilt-x': (2 + Math.random() * 4) + 'deg',
+            '--entry-tilt-y': side * (5 + Math.random() * 3) + 'deg',
+            '--entry-tilt-z': (Math.random() * 4 - 2) + 'deg',
+            '--entry-perspective-x': side > 0 ? '0%' : '100%',
+        };
         let pointerFrame = null;
         let pointerX = 0;
         let pointerY = 0;
 
-        function trackReleasePointer(event) {
+        function trackEntryPointer(event) {
             if (
-                props.section !== 'releases' ||
-                !releaseMotion.matches ||
+                !entryMotion.matches ||
                 event.pointerType !== 'mouse' ||
                 event.buttons ||
                 event.target.closest('button, a') ||
@@ -518,20 +519,20 @@ export default {
             if (pointerFrame === null) {
                 pointerFrame = requestAnimationFrame(() => {
                     pointerFrame = null;
-                    const style = releaseScene.value?.style;
-                    style?.setProperty('--release-pointer-x', pointerX);
-                    style?.setProperty('--release-pointer-y', pointerY);
+                    const style = entryFrame.value?.style;
+                    style?.setProperty('--entry-pointer-x', pointerX);
+                    style?.setProperty('--entry-pointer-y', pointerY);
                 });
             }
         }
 
-        function resetReleasePointer() {
+        function resetEntryPointer() {
             if (pointerFrame !== null) {
                 cancelAnimationFrame(pointerFrame);
                 pointerFrame = null;
             }
-            releaseScene.value?.style.removeProperty('--release-pointer-x');
-            releaseScene.value?.style.removeProperty('--release-pointer-y');
+            entryFrame.value?.style.removeProperty('--entry-pointer-x');
+            entryFrame.value?.style.removeProperty('--entry-pointer-y');
         }
 
         const coverIndex = ref(0);
@@ -653,7 +654,7 @@ export default {
 
         onMounted(async () => {
             document.addEventListener('keydown', onKey);
-            releaseMotion.addEventListener('change', resetReleasePointer);
+            entryMotion.addEventListener('change', resetEntryPointer);
 
             visible.value = true;
 
@@ -664,16 +665,16 @@ export default {
 
         onBeforeUnmount(() => {
             document.removeEventListener('keydown', onKey);
-            releaseMotion.removeEventListener('change', resetReleasePointer);
-            resetReleasePointer();
+            entryMotion.removeEventListener('change', resetEntryPointer);
+            resetEntryPointer();
         });
 
         return {
             dialog,
-            releaseScene,
-            releasePose,
-            trackReleasePointer,
-            resetReleasePointer,
+            entryFrame,
+            entryPose,
+            trackEntryPointer,
+            resetEntryPointer,
             coverIndex,
             covers,
             tracks,
@@ -731,54 +732,54 @@ export default {
 }
 
 @media (min-width: 701px) {
-    .entry-overlay--release {
+    .entry-overlay {
         --entry-backdrop: transparent;
     }
 
-    .entry-frame--release {
-        --release-depth: 78px;
-        --release-half-depth: calc(var(--release-depth) / 2);
-        --release-cursor-tilt: 2deg;
-        --release-travel: 5px;
-        --release-lift: 7px;
+    .entry-frame {
+        --entry-depth: 78px;
+        --entry-half-depth: calc(var(--entry-depth) / 2);
+        --entry-cursor-tilt: 2deg;
+        --entry-travel: 5px;
+        --entry-lift: 7px;
         perspective: 1650px;
-        perspective-origin: var(--release-perspective-x) 100%;
+        perspective-origin: var(--entry-perspective-x) 100%;
         width: min(820px, calc(100% - 16px));
     }
 
-    .entry-frame--release .entry-float,
-    .entry-frame--release .entry-box {
+    .entry-frame .entry-float,
+    .entry-frame .entry-box {
         transform-style: preserve-3d;
     }
 
-    .entry-frame--release .entry-float {
-        animation: release-float 6s ease-in-out infinite;
+    .entry-frame .entry-float {
+        animation: entry-float 6s ease-in-out infinite;
     }
 
-    @keyframes release-float {
-        0%, 100% { transform: translateY(var(--release-lift)); }
-        50% { transform: translateY(calc(-1 * var(--release-lift))); }
+    @keyframes entry-float {
+        0%, 100% { transform: translateY(var(--entry-lift)); }
+        50% { transform: translateY(calc(-1 * var(--entry-lift))); }
     }
 
-    .entry-frame--release .entry-box {
+    .entry-frame .entry-box {
         position: relative;
         transform:
             translate(
-                calc(var(--release-pointer-x, 0) * var(--release-travel)),
-                calc(var(--release-pointer-y, 0) * var(--release-travel))
+                calc(var(--entry-pointer-x, 0) * var(--entry-travel)),
+                calc(var(--entry-pointer-y, 0) * var(--entry-travel))
             )
-            rotateZ(var(--release-tilt-z))
-            rotateX(calc(var(--release-tilt-x) + var(--release-pointer-y, 0) * var(--release-cursor-tilt)))
-            rotateY(calc(var(--release-tilt-y) + var(--release-pointer-x, 0) * var(--release-cursor-tilt)));
+            rotateZ(var(--entry-tilt-z))
+            rotateX(calc(var(--entry-tilt-x) + var(--entry-pointer-y, 0) * var(--entry-cursor-tilt)))
+            rotateY(calc(var(--entry-tilt-y) + var(--entry-pointer-x, 0) * var(--entry-cursor-tilt)));
         transition: transform 380ms ease-out;
     }
 
-    .entry-frame--release:has(.entry-dialog:active, .entry-dialog :focus-visible) .entry-float {
+    .entry-frame:has(.entry-dialog:active, .entry-dialog :focus-visible) .entry-float {
         animation-play-state: paused;
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .entry-frame--release:has(.entry-dialog :is(button, a):hover) .entry-float {
+        .entry-frame:has(.entry-dialog :is(button, a):hover) .entry-float {
             animation-play-state: paused;
         }
     }
@@ -793,48 +794,48 @@ export default {
     .entry-face--left,
     .entry-face--right {
         top: 0;
-        width: var(--release-depth);
+        width: var(--entry-depth);
         height: 100%;
     }
 
     .entry-face--left {
-        left: calc(-1 * var(--release-half-depth));
+        left: calc(-1 * var(--entry-half-depth));
         background: #454545;
-        transform: translateZ(calc(-1 * var(--release-half-depth))) rotateY(-90deg);
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateY(-90deg);
     }
 
     .entry-face--right {
-        right: calc(-1 * var(--release-half-depth));
+        right: calc(-1 * var(--entry-half-depth));
         background: #454545;
-        transform: translateZ(calc(-1 * var(--release-half-depth))) rotateY(90deg);
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateY(90deg);
     }
 
     .entry-face--top,
     .entry-face--bottom {
         left: 0;
         width: 100%;
-        height: var(--release-depth);
+        height: var(--entry-depth);
     }
 
     .entry-face--top {
-        top: calc(-1 * var(--release-half-depth));
+        top: calc(-1 * var(--entry-half-depth));
         background: #303030;
-        transform: translateZ(calc(-1 * var(--release-half-depth))) rotateX(90deg);
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateX(90deg);
     }
 
     .entry-face--bottom {
-        bottom: calc(-1 * var(--release-half-depth));
+        bottom: calc(-1 * var(--entry-half-depth));
         background: #353535;
-        transform: translateZ(calc(-1 * var(--release-half-depth))) rotateX(-90deg);
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateX(-90deg);
     }
 
     .entry-face--back {
         inset: 0;
         background: #111;
-        transform: translateZ(calc(-1 * var(--release-depth))) rotateY(180deg);
+        transform: translateZ(calc(-1 * var(--entry-depth))) rotateY(180deg);
     }
 
-    .release-dialog {
+    .entry-dialog {
         max-height: min(91dvh, calc(100dvh - 68px));
         border-color: #777;
     }
@@ -1175,11 +1176,11 @@ export default {
 /* ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
-    .entry-frame--release .entry-float {
+    .entry-frame .entry-float {
         animation: none;
     }
 
-    .entry-frame--release .entry-box {
+    .entry-frame .entry-box {
         transition: none;
     }
 
