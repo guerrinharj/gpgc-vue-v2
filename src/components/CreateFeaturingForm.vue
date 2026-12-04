@@ -109,11 +109,6 @@ export default {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.create-featuring-form button:hover {
-    background-color: white;
-    color: black;
-}
-
 textarea {
     padding: 0.5rem;
     font-size: 1rem;

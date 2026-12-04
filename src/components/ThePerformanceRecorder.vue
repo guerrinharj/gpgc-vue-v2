@@ -4,7 +4,7 @@
             <strong>Performance Recorder</strong>
             <span :class="['status', { recording }]">{{ recording ? '● REC' : 'READY' }}</span>
         </div>
-        <p class="description">Record your live Looper performance, including keyboard jumps, pitch changes and audio effects.</p>
+        <p class="description">Record the live mix, including the score, track playback, loops and audio effects.</p>
         <div class="clock">{{ formatTime(elapsed) }}</div>
         <div class="controls">
             <button type="button" :disabled="!canRecord || recording || processing" @click="startRecording">● REC</button>
@@ -196,7 +196,6 @@ export default {
 .clock { margin: 20px 0; font-size: 32px; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .controls button, .download { border: 1px solid #666; background: #202020; color: #fff; padding: 10px 4px; font-size: 11px; cursor: pointer; }
-.controls button:hover:not(:disabled), .download:hover:not(:disabled) { background: #fff; color: #000; }
 .controls button:disabled, .download:disabled { opacity: 0.4; cursor: default; }
 .download { width: 100%; margin-top: 8px; }
 .message { margin: 14px 0 0; color: #aaa; font-size: 11px; line-height: 1.5; }

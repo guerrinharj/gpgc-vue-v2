@@ -325,10 +325,6 @@ export default {
     margin: 1rem;
 }
 
-.track-input-group button:hover {
-    background-color: darkred;
-}
-
 .create-release-form button {
     padding: 0.5rem 1rem;
     font-size: 1rem;
@@ -339,9 +335,5 @@ export default {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.create-release-form button:hover {
-    background-color: white;
-    color: black;
-}
 </style>
 

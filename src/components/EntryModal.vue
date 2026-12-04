@@ -180,12 +180,12 @@
                                         </p>
 
                                         <div class="entry-meta">
-                                            <p v-if="entry.release_type">
+                                            <p v-if="entry.release_type" class="entry-meta-large">
                                                 <b>Type:</b>
                                                 {{ entry.release_type }}
                                             </p>
 
-                                            <p v-if="entry.release_date">
+                                            <p v-if="entry.release_date" class="entry-meta-large">
                                                 <b>Release date:</b>
                                                 {{ entry.release_date }}
                                             </p>
@@ -195,7 +195,7 @@
                                                 {{ asText(entry.label) }}
                                             </p>
 
-                                            <p v-if="entry.format">
+                                            <p v-if="entry.format" class="entry-meta-large">
                                                 <b>Format:</b>
                                                 {{ asText(entry.format) }}
                                             </p>
@@ -203,6 +203,7 @@
                                             <p
                                                 v-for="(note, index) in notes"
                                                 :key="index"
+                                                class="entry-meta-large"
                                             >
                                                 {{ note }}
                                             </p>
@@ -210,6 +211,7 @@
                                             <p
                                                 v-for="([credit, person], index) in credits"
                                                 :key="index"
+                                                class="entry-meta-large"
                                             >
                                                 <b>{{ credit }}:</b>
                                                 {{ asText(person) }}
@@ -285,12 +287,12 @@
                                 <h2>{{ entry.artist }}</h2>
 
                                 <div class="entry-meta">
-                                    <p v-if="entry.credit">
+                                    <p v-if="entry.credit" class="entry-meta-large">
                                         <b>Credit:</b>
                                         {{ asText(entry.credit) }}
                                     </p>
 
-                                    <p v-if="entry.release_date">
+                                    <p v-if="entry.release_date" class="entry-meta-large">
                                         <b>Release date:</b>
                                         {{ entry.release_date }}
                                     </p>
@@ -961,22 +963,12 @@ export default {
     background: transparent;
     text-decoration: none;
     cursor: pointer;
-    transition:
-        border-color 200ms ease,
-        background-color 200ms ease,
-        transform 200ms ease;
 }
 
 .action-icon svg {
     display: block;
     width: 21px;
     height: 21px;
-}
-
-.action-icon:hover {
-    border-color: rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.08);
-    transform: translateY(-2px);
 }
 
 .action-icon:focus-visible {
@@ -1050,6 +1042,10 @@ export default {
     padding: 14px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
     overflow-wrap: anywhere;
+}
+
+.entry-meta-large {
+    font-size: clamp(16px, 1.35vw, 18px);
 }
 
 .entry-meta p:has(> .action-icon) {

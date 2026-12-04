@@ -677,10 +677,6 @@ URL.revokeObjectURL(url);
     font-size: 10px;
     cursor: pointer;
 }
-.play-button:hover, .mute-button:hover {
-    background: #fff;
-    color: #000;
-}
 .time-display {
     flex: 0 0 auto;
     color: #aaa;
@@ -743,6 +739,5 @@ URL.revokeObjectURL(url);
     font-size: 10px;
     cursor: pointer;
 }
-.send-button:hover:not(:disabled) { background: #000; color: #fff; }
 .send-button:disabled { opacity: 0.4; cursor: default; }
 </style>

@@ -52,8 +52,4 @@ export default {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.create-button:hover {
-    background-color: white;
-    color: black;
-}
 </style>

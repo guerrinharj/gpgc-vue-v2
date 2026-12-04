@@ -454,7 +454,7 @@
                             <ThePerformanceRecorder
                                 :audio-context="audioContext"
                                 :recording-stream="recordingStream"
-                                :track-name="currentTrack?.name || 'performance'"
+                                :track-name="currentTrack?.name || (scoreSoundEnabled ? 'score' : 'performance')"
                                 :bpm="originalBpm ? originalBpm * playbackRate : null"
                             />
                         </div>
@@ -474,6 +474,7 @@
 <script>
 import {
     computed,
+    inject,
     nextTick,
     onMounted,
     onBeforeUnmount,
@@ -485,6 +486,7 @@ import StemSeparator from './StemSeparator.vue';
 import TheLooper from './TheLooper.vue';
 import ThePerformanceRecorder from './ThePerformanceRecorder.vue';
 import { detectBpmFromUrl } from '@/utils/detect-bpm';
+import { staffAudioKey } from '@/utils/staff-audio';
 export default {
     name: 'PlayerBar',
     components: {
@@ -678,6 +680,7 @@ export default {
         const audioError = ref('');
         const audioContext = ref(null);
         const recordingStream = ref(null);
+        const { output: scoreOutput, enabled: scoreSoundEnabled } = inject(staffAudioKey);
         let graph = null;
         let bpmRequestId = 0;
         let trackRequestId = 0;
@@ -1023,7 +1026,8 @@ Number.isFinite(value) && value > 0
                     feedback,
                     masterGain,
                 };
-                // The graph handles volume for both audio sources.
+                scoreOutput.value = masterGain;
+                // The graph handles volume for every audio source.
                 // Keep the media element at unity gain to avoid
                 // applying volume twice.
                 audioRef.value.volume = 1;
@@ -1139,6 +1143,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
             trackRequestId++;
             bpmRequestId++;
             stopActiveLoop();
+            scoreOutput.value = null;
             audioRef.value?.pause();
             audioContext.value?.close().catch(() => {});
         });
@@ -1157,6 +1162,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
             onSendStemToLooper,
             audioContext,
             recordingStream,
+            scoreSoundEnabled,
             originalBpm,
             playing,
             showAudioTools,
@@ -1595,10 +1601,6 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     width: 19px;
     height: 19px;
     flex: none;
-}
-.tool-tab:hover:not(.active) {
-    background: #303030;
-    color: #fff;
 }
 .tool-tab.active {
     background: #fff;

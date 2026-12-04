@@ -41,10 +41,6 @@ export default {
     margin: 0.1rem;
 }
 
-.release-item div:hover {
-    text-decoration: underline;
-}
-
 @media (max-width: 500px) {
     .release-item {
         font-size: 20px
