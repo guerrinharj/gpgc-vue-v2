@@ -65,7 +65,7 @@ export default {
 .spatial-nav a {
     display: block;
     color: #fff;
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 600;
     letter-spacing: -1.2px;
     line-height: 0.92;
@@ -87,7 +87,7 @@ export default {
     }
 
     .spatial-nav a {
-        font-size: 14px !important;
+        font-size: 17px;
         font-weight: 600;
         letter-spacing: -0.7px;
         line-height: 1;

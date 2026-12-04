@@ -2315,18 +2315,19 @@ value.charCodeAt(index)
     cursor: pointer;
 }
 .slice-mode-buttons button.active, .slice-list button.active,
-.slice-mode-buttons button:hover, .slice-list button:hover { background: #fff; color: #000; border-color: #fff; }
 .transient-controls { margin-top: 16px; }
 .transient-hint { color: #777; font-size: 10px; margin: 9px 0 0; line-height: 1.5; }
 .slice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; margin-top: 12px; max-height: 140px; overflow-y: auto; }
 .slice-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #aaa; opacity: 0.95; cursor: ew-resize; pointer-events: auto; touch-action: none; z-index: 5; }
 .slice-marker::before { content: ''; position: absolute; top: 0; bottom: 0; left: -9px; width: 20px; }
 .slice-marker-label { position: absolute; top: 0; left: 0; min-width: 16px; height: 18px; display: grid; place-items: center; background: #aaa; color: #000; font-size: 10px; font-weight: 700; }
-.slice-marker.active .slice-marker-label, .slice-marker.dragging .slice-marker-label, .slice-marker:hover .slice-marker-label { background: #fff; }
+.slice-marker.active .slice-marker-label, .slice-marker.dragging .slice-marker-label { background: #fff; }
 .slice-marker.fixed { pointer-events: none; cursor: default; }
-.slice-marker:hover, .slice-marker.dragging, .slice-marker:focus-visible { background: #fff; outline: none; z-index: 6; }
+.slice-marker.dragging, .slice-marker:focus-visible { background: #fff; outline: none; z-index: 6; }
+@media (hover: hover) {
+    .slice-marker:not(.fixed):hover { opacity: calc(0.95 * var(--hover-opacity)); z-index: 6; }
+}
 .reset-markers { display: block; margin-top: 12px; padding: 8px 10px; width: 100%; border: 1px solid #555; background: #000; color: #fff; font: inherit; font-size: 10px; cursor: pointer; }
-.reset-markers:hover:not(:disabled) { background: #fff; color: #000; }
 .reset-markers:disabled { opacity: 0.4; cursor: default; }
 .looper-header {
     display: flex;
@@ -2492,7 +2493,6 @@ value.charCodeAt(index)
     font-size: 11px;
     cursor: pointer;
 }
-.position-controls button:hover:not(:disabled),
 .position-controls button.active {
     background: #fff;
     border-color: #fff;
@@ -2586,12 +2586,6 @@ value.charCodeAt(index)
     background: #fff;
     transition: background 120ms ease;
 }
-.pitch-step-slider:hover::-webkit-slider-thumb {
-    background: #ccc;
-}
-.pitch-step-slider:hover::-moz-range-thumb {
-    background: #ccc;
-}
 .pitch-step-slider:focus-visible {
     outline: 1px solid #fff;
     outline-offset: 5px;
@@ -2625,11 +2619,6 @@ value.charCodeAt(index)
 .pitch-controls button.pitch-reset {
     font-size: 10px;
     letter-spacing: 0.5px;
-}
-.pitch-controls button:hover:not(:disabled) {
-    background: #fff;
-    border-color: #fff;
-    color: #000;
 }
 .pitch-controls button:disabled {
     opacity: 0.4;
@@ -2681,10 +2670,6 @@ value.charCodeAt(index)
     cursor: pointer;
     transition: background 150ms ease, color 150ms ease;
 }
-.direction-controls button:hover:not(:disabled) {
-    border-color: #fff;
-    color: #fff;
-}
 .direction-controls button.active {
     background: #fff;
     border-color: #fff;
@@ -2729,10 +2714,6 @@ value.charCodeAt(index)
     cursor: pointer;
 }
 .actions button.active,
-.actions button:hover:not(:disabled) {
-    background: #fff;
-    color: #000;
-}
 .actions button:disabled {
     opacity: 0.4;
     cursor: default;
@@ -2854,7 +2835,6 @@ value.charCodeAt(index)
     font: inherit;
     cursor: pointer;
 }
-.waveform-zoom-buttons button:hover:not(:disabled) { background: #fff; color: #000; }
 .waveform-zoom-buttons button:disabled { opacity: 0.35; cursor: default; }
 .waveform-zoom-buttons strong { min-width: 42px; text-align: center; color: #fff; font-weight: 400; }
 .waveform-pan { width: 100%; margin: 0 0 10px; accent-color: #fff; }
@@ -2983,5 +2963,4 @@ value.charCodeAt(index)
     padding: 8px;
     cursor: pointer;
 }
-.stem-source-control button:hover { background: #fff; color: #000; }
 </style>

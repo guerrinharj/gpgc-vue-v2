@@ -71,10 +71,6 @@ export default {
     cursor: pointer;
 }
 
-.soundtrack-item a:hover {
-    text-decoration: underline;
-}
-
 .year {
     font-style: italic;
     padding-top: 9px;

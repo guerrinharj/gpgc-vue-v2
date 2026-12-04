@@ -121,11 +121,6 @@ export default {
         text-transform: inherit;
     }
 
-    .login-button:hover {
-        background: white;
-        color: black;
-    }
-
     .error {
         color: red;
         margin-top: 1rem;

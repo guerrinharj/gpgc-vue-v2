@@ -282,10 +282,6 @@ export default {
     font-weight: 600;
 }
 
-.track-button:hover .track-name {
-    text-decoration: underline;
-}
-
 .info-item {
     font-size: 18px;
     margin: 2px;

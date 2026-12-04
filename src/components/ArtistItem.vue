@@ -125,10 +125,6 @@ export default {
     font-size: 24px;
 }
 
-.artist-item a:hover {
-    text-decoration: underline;
-}
-
 .artist-actions {
     padding: 10px;
     font-size: 0.8rem;

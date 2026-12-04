@@ -627,7 +627,11 @@ export default {
                     1
                 );
 
-                if (!isAbout && !motionReduced) {
+                if (isAbout) {
+                    const proximity = clamp(1 - depth / 0.45, 0, 1);
+                    const accent = proximity * proximity * (3 - 2 * proximity);
+                    element.style.setProperty('--about-accent-strength', (accent * 100).toFixed(1) + '%');
+                } else if (!motionReduced) {
                     // Disperse the letters after they leave the clickable plane.
                     const burst = clamp((-depth - 0.38) / 0.31, 0, 1);
                     element.classList.toggle('spatial-release--bursting', burst > 0);
@@ -768,8 +772,7 @@ export default {
 
                 element.style.visibility = 'visible';
 
-                element.style.opacity =
-                    opacity.toFixed(4);
+                element.style.setProperty('--spatial-opacity', opacity.toFixed(4));
 
                 element.style.pointerEvents =
                     interactive ? 'auto' : 'none';
@@ -1122,7 +1125,7 @@ export default {
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
     visibility: hidden;
-    opacity: 0;
+    opacity: calc(var(--spatial-opacity, 0) * var(--spatial-hover-opacity, 1));
     will-change: transform, opacity;
 }
 
@@ -1179,7 +1182,7 @@ export default {
 
 .spatial-release strong::before {
     right: calc(100% + 0.3em);
-    border-left: 0.2em solid white;
+    border-left: 0.2em solid currentColor;
     transform: translate(12px, -50%);
 }
 
@@ -1187,14 +1190,18 @@ export default {
 
 .spatial-release strong::after {
     left: calc(100% + 0.3em);
-    border-right: 0.2em solid white;
+    border-right: 0.2em solid currentColor;
     transform: translate(-12px, -50%);
 }
 
 /* HOVER */
 
-.spatial-release:hover strong::before,
-.spatial-release:hover strong::after,
+@media (hover: hover) {
+    button.spatial-release:hover {
+        --spatial-hover-opacity: var(--hover-opacity);
+    }
+}
+
 .spatial-release:focus-visible strong::before,
 .spatial-release:focus-visible strong::after {
     opacity: 1;
@@ -1230,6 +1237,7 @@ export default {
 
 .spatial-paragraph :deep(b) {
     font-weight: 700;
+    color: color-mix(in srgb, #fff, var(--site-accent) var(--about-accent-strength, 0%));
 }
 
 .spatial-paragraph :deep(a) {

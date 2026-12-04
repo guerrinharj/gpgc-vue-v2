@@ -621,10 +621,6 @@ export default {
     line-height: 1;
 }
 
-.ask-gpgc-toggle:hover {
-    opacity: 0.6;
-}
-
 .ask-gpgc-panel {
     margin-top: 12px;
     padding: 22px;
@@ -711,12 +707,6 @@ export default {
     cursor: pointer;
 }
 
-.ask-gpgc-suggestion:hover {
-    border-color: #fff;
-    background: #fff;
-    color: #000;
-}
-
 .ask-gpgc-submit {
     display: inline-flex;
     align-items: center;
@@ -734,11 +724,6 @@ export default {
     font-weight: 700;
     letter-spacing: 0;
     cursor: pointer;
-}
-
-.ask-gpgc-submit:hover:not(:disabled) {
-    background: #000;
-    color: #fff;
 }
 
 .ask-gpgc-submit:disabled {
@@ -809,10 +794,6 @@ export default {
     letter-spacing: -0.8px;
     text-align: left;
     cursor: pointer;
-}
-
-.ask-gpgc-result-title:hover:not(:disabled) {
-    opacity: 0.6;
 }
 
 .ask-gpgc-result-title:disabled {

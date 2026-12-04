@@ -1596,10 +1596,6 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     height: 19px;
     flex: none;
 }
-.tool-tab:hover:not(.active) {
-    background: #303030;
-    color: #fff;
-}
 .tool-tab.active {
     background: #fff;
     color: #000;
