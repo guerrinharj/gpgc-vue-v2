@@ -4,20 +4,36 @@
 
         <div class="spatial-controls">
             <div
-                v-if="records.length > 1"
-                class="spatial-scrollbar"
+                v-if="records.length"
+                class="spatial-score"
                 aria-label="Catalog position"
             >
-                <input
-                    class="spatial-scroll-range"
-                    type="range"
-                    min="0"
-                    :max="Math.max(0, records.length - 1)"
-                    step="0.01"
-                    :value="scrollPosition"
-                    aria-label="Move through catalog"
-                    @input="onScrollInput"
-                />
+                <div class="spatial-staff">
+                    <div class="spatial-staff-lines" aria-hidden="true"></div>
+                    <span class="spatial-clef" aria-hidden="true">𝄞</span>
+
+                    <div class="spatial-notes" aria-hidden="true">
+                        <span
+                            v-for="note in staffNotes"
+                            :key="note.index"
+                            class="spatial-note"
+                            :style="note.style"
+                        ></span>
+                    </div>
+
+                    <input
+                        class="spatial-scroll-range"
+                        type="range"
+                        min="0"
+                        :max="records.length - 1"
+                        step="0.01"
+                        :value="scrollPosition"
+                        :disabled="records.length < 2"
+                        :aria-valuetext="`${Math.round(scrollPosition) + 1} of ${records.length}`"
+                        aria-label="Move through catalog"
+                        @input="onScrollInput"
+                    />
+                </div>
 
                 <span class="spatial-scroll-count">
                     {{ Math.min(records.length, Math.round(scrollPosition) + 1) }}
@@ -362,6 +378,7 @@ export default {
         let touchAxis = null;
         let mouseDrag = null;
         const scrollPosition = ref(0);
+        const staffPosition = ref(0);
 
         const sectionLabel = computed(() => {
             return SECTIONS[props.section]?.label || 'Releases';
@@ -376,6 +393,33 @@ export default {
                 store.state[SECTIONS[props.section]?.key];
 
             return Array.isArray(values) ? values : [];
+        });
+
+        const staffNotes = computed(() => {
+            const position = staffPosition.value;
+            const first = Math.max(0, Math.floor(position) - 4);
+            const last = Math.min(records.value.length - 1, Math.ceil(position) + 2);
+            const pitches = [26, 20, 23, 17, 14, 20, 11, 17];
+            const notes = [];
+
+            for (let index = first; index <= last; index += 1) {
+                const offset = index - position;
+                const x = 64 + offset * 19;
+                const visibility = clamp(Math.min(x, 111 - x) / 18, 0, 1);
+                const glow = props.section === 'about' ? 0 : clamp(1 - Math.abs(offset) / 0.15, 0, 1);
+
+                notes.push({
+                    index,
+                    style: {
+                        left: x + 'px',
+                        top: pitches[index % pitches.length] + 'px',
+                        opacity: visibility * (0.7 + glow * 0.3),
+                        '--note-glow': glow,
+                    },
+                });
+            }
+
+            return notes;
         });
 
         const subtitle = entry => {
@@ -581,6 +625,8 @@ export default {
             ) {
                 current = destination;
             }
+
+            staffPosition.value = motionReduced ? Math.round(current) : current;
 
             const width = scene.value.clientWidth;
             const height = scene.value.clientHeight;
@@ -815,6 +861,7 @@ export default {
             current = 0;
             destination = 0;
             scrollPosition.value = 0;
+            staffPosition.value = 0;
         }
 
         async function fetchSection() {
@@ -1058,6 +1105,7 @@ export default {
             artistReleases,
             detailsLoading,
             scrollPosition,
+            staffNotes,
             onWheel,
             onTouchStart,
             onTouchMove,
@@ -1249,59 +1297,97 @@ export default {
     display: contents;
 }
 
-.spatial-scrollbar {
+.spatial-score {
     position: absolute;
     top: calc(24px + env(safe-area-inset-top, 0px));
     right: 20px;
     z-index: 12;
-    width: 116px;
+}
+
+.spatial-staff {
+    position: relative;
+    width: 148px;
+    height: 42px;
+}
+
+.spatial-staff-lines {
+    position: absolute;
+    inset: 8px 0 auto;
+    height: 25px;
+    background: repeating-linear-gradient(to bottom, #777 0 1px, transparent 1px 6px);
+}
+
+.spatial-clef {
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    font: normal 31px / 38px 'Apple Symbols', 'Segoe UI Symbol', 'Noto Music', serif;
+    letter-spacing: 0;
+}
+
+.spatial-notes {
+    position: absolute;
+    inset: 0 0 0 37px;
+    overflow: hidden;
+}
+
+.spatial-note {
+    position: absolute;
+    width: 9px;
+    height: 6px;
+    color: #fff;
+    filter: drop-shadow(0 0 3px rgb(255 255 255 / var(--note-glow)));
+}
+
+.spatial-note::before,
+.spatial-note::after {
+    position: absolute;
+    background: currentColor;
+    content: '';
+}
+
+.spatial-note::before {
+    inset: 0;
+    border-radius: 50%;
+    transform: rotate(-22deg);
+}
+
+.spatial-note::after {
+    right: 0;
+    bottom: 3px;
+    width: 1px;
+    height: 14px;
 }
 
 .spatial-scroll-range {
-    display: block;
-    width: 116px;
-    height: 20px;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     padding: 0;
     margin: 0;
     appearance: none;
-    -webkit-appearance: none;
     background: transparent;
-    border: none;
+    border: 0;
     cursor: ew-resize;
     touch-action: none;
 }
 
-.spatial-scroll-range::-webkit-slider-runnable-track {
-    height: 1px;
-    background: #777;
-}
-
-.spatial-scroll-range::-moz-range-track {
-    height: 1px;
-    background: #777;
-}
-
 .spatial-scroll-range::-webkit-slider-thumb {
     appearance: none;
-    -webkit-appearance: none;
-    width: 6px;
-    height: 6px;
-    margin-top: -2.5px;
-    background: #fff;
-    border-radius: 50%;
 }
 
 .spatial-scroll-range::-moz-range-thumb {
-    width: 6px;
-    height: 6px;
-    background: #fff;
-    border: none;
-    border-radius: 50%;
+    opacity: 0;
+}
+
+.spatial-scroll-range:disabled {
+    cursor: default;
 }
 
 .spatial-scroll-count {
     position: absolute;
-    top: 24px;
+    top: 44px;
     right: 48px;
     font-size: 9px;
     line-height: 16px;
@@ -1313,7 +1399,7 @@ export default {
 
 .spatial-arrows {
     position: absolute;
-    top: calc(48px + env(safe-area-inset-top, 0px));
+    top: calc(68px + env(safe-area-inset-top, 0px));
     right: 20px;
     z-index: 13;
     display: flex;
@@ -1347,14 +1433,14 @@ export default {
         align-self: flex-end;
     }
 
-    .spatial-scrollbar {
+    .spatial-score {
         display: flex;
         align-items: center;
         gap: 8px;
         width: auto;
     }
 
-    .spatial-scrollbar,
+    .spatial-score,
     .spatial-arrows,
     .spatial-scroll-count {
         position: static;
