@@ -24,7 +24,7 @@
                         aria-controls="ask-gpgc-panel"
                         @click="togglePanel"
                     >
-                        <span>ASK GPGC</span>
+                        <span>Ask Gpgc</span>
                         <span class="ask-gpgc-toggle-icon">
                             {{ isOpen ? '×' : '↗' }}
                         </span>

@@ -73,17 +73,29 @@
 
                 <template v-else>
                     <button
-                        v-for="(entry, index) in records"
+                        v-for="({ entry, titleGlyphs, subtitleGlyphs, description }, index) in catalogEntries"
                         :key="`${section}-${entry.id ?? entry.slug ?? index}`"
                         class="spatial-release"
                         type="button"
-                        :aria-label="`Open ${entry.name}${subtitle(entry) ? ' — ' + subtitle(entry) : ''}`"
+                        :aria-label="`Open ${entry.name}${description ? ' — ' + description : ''}`"
                         @click="openEntry(entry)"
                     >
-                        <strong>{{ entry.name }}</strong>
+                        <strong class="spatial-title" aria-hidden="true">
+                            <span
+                                v-for="(glyph, glyphIndex) in titleGlyphs"
+                                :key="glyphIndex"
+                                class="spatial-glyph"
+                                :style="glyph.style"
+                            >{{ glyph.text }}</span>
+                        </strong>
 
-                        <span v-if="subtitle(entry)">
-                            {{ subtitle(entry) }}
+                        <span v-if="description" class="spatial-subtitle" aria-hidden="true">
+                            <span
+                                v-for="(glyph, glyphIndex) in subtitleGlyphs"
+                                :key="glyphIndex"
+                                class="spatial-glyph"
+                                :style="glyph.style"
+                            >{{ glyph.text }}</span>
                         </span>
                     </button>
                 </template>
@@ -248,6 +260,46 @@ const clamp = (value, min, max) => {
     return Math.min(max, Math.max(min, value));
 };
 
+const graphemeSegmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter()
+    : null;
+
+const visualSeed = index => {
+    const random = value => {
+        const x =
+            Math.sin(value * 127.1 + 78.233) *
+            43758.5453;
+
+        return x - Math.floor(x);
+    };
+
+    return [
+        random(index + 1),
+        random(index + 21),
+        random(index + 41),
+    ];
+};
+
+function shapeGlyphs(text, entryIndex) {
+    const label = String(text ?? '');
+    const characters = graphemeSegmenter
+        ? Array.from(graphemeSegmenter.segment(label), part => part.segment)
+        : Array.from(label);
+
+    return characters.map((character, index) => {
+        const [x, y] = visualSeed(entryIndex * 101 + index + character.codePointAt(0));
+        const spread = 2 * index / Math.max(1, characters.length - 1) - 1;
+        return {
+            text: character,
+            style: {
+                '--glyph-x': (spread * 0.9 + x - 0.5) + 'em',
+                '--glyph-y': ((y - 0.5) * 2.6) + 'em',
+                '--glyph-turn': ((x - 0.5) * 125) + 'deg',
+            },
+        };
+    });
+}
+
 const SPATIAL = {
     depthSpacing: 8000,
     exitDepth: 1760,
@@ -342,6 +394,18 @@ export default {
             return '';
         };
 
+        const catalogEntries = computed(() => props.section === 'about'
+            ? []
+            : records.value.map((entry, index) => {
+                const description = subtitle(entry);
+                return {
+                    entry,
+                    description,
+                    titleGlyphs: shapeGlyphs(entry.name, index),
+                    subtitleGlyphs: shapeGlyphs(description, index + 13),
+                };
+            }));
+
         let current = 0;
         let destination = 0;
 
@@ -355,22 +419,6 @@ export default {
         const motionReduced = window
             .matchMedia('(prefers-reduced-motion: reduce)')
             .matches;
-
-        const visualSeed = index => {
-            const random = value => {
-                const x =
-                    Math.sin(value * 127.1 + 78.233) *
-                    43758.5453;
-
-                return x - Math.floor(x);
-            };
-
-            return [
-                random(index + 1),
-                random(index + 21),
-                random(index + 41),
-            ];
-        };
 
         function move(position) {
             destination = clamp(
@@ -578,6 +626,15 @@ export default {
                     0,
                     1
                 );
+
+                if (!isAbout && !motionReduced) {
+                    // Disperse the letters after they leave the clickable plane.
+                    const burst = clamp((-depth - 0.38) / 0.31, 0, 1);
+                    element.classList.toggle('spatial-release--bursting', burst > 0);
+                    if (burst > 0) {
+                        element.style.setProperty('--glyph-burst', Math.pow(burst, 1.25).toFixed(3));
+                    }
+                }
 
                 const enterProgress = clamp(
                     depth / 1.5,
@@ -990,7 +1047,7 @@ export default {
         return {
             sectionLabel,
             records,
-            subtitle,
+            catalogEntries,
             scene,
             space,
             loading,
@@ -1069,18 +1126,27 @@ export default {
     will-change: transform, opacity;
 }
 
-.spatial-release strong,
-.spatial-release span {
+.spatial-subtitle {
     display: block;
-}
-
-.spatial-release strong {
-    font-weight: 700;
-}
-
-.spatial-release span {
     font-weight: 400;
-    margin-top: 0.08rem;
+    margin-top: 0.08em;
+}
+
+.spatial-glyph {
+    display: inline-block;
+    white-space: pre;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .spatial-release--bursting .spatial-glyph {
+        transform:
+            translate(
+                calc(var(--glyph-x) * var(--glyph-burst)),
+                calc(var(--glyph-y) * var(--glyph-burst))
+            )
+            rotate(calc(var(--glyph-turn) * var(--glyph-burst)));
+        opacity: calc(1 - var(--glyph-burst) * 0.45);
+    }
 }
 
 /* HOVER — TRIÂNGULOS APONTANDO PARA FORA */
