@@ -34,10 +34,18 @@ export default {
 </script>
 
 <style>
+@font-face {
+    font-family: 'Baskervville';
+    src: url('./assets/fonts/Baskervville/Baskervville-Italic-VariableFont_wght.ttf') format('truetype');
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+}
+
 :root { --site-accent: #250d7a; --hover-opacity: 0.85; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #app { margin: 0; width: 100%; min-height: 100%; background: #000; color: #fff; }
-html { font-family: 'Times New Roman', Times, serif; font-style: italic; letter-spacing: -2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html { font-family: 'Baskervville', 'Times New Roman', Times, serif; font-style: italic; letter-spacing: -2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body { margin: 0; }
 #app.spatial-app { height: 100dvh; overflow: hidden; position: relative; }
 #app.admin-app { min-height: 100dvh; padding: 84px 4vw 170px; }

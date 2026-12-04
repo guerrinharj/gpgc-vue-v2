@@ -190,7 +190,7 @@
                                                 {{ entry.release_date }}
                                             </p>
 
-                                            <p v-if="entry.label">
+                                            <p v-if="entry.label" class="entry-meta-large">
                                                 <b>Label:</b>
                                                 {{ asText(entry.label) }}
                                             </p>
