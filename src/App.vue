@@ -8,11 +8,12 @@
 </template>
 
 <script>
-import { computed } from 'vue';
+import { computed, provide, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
 import NavBar from '@/components/NavBar.vue';
 import CreateBar from '@/components/CreateBar.vue';
 import PlayerBar from '@/components/PlayerBar.vue';
+import { staffAudioKey } from '@/utils/staff-audio';
 
 export default {
     name: 'App',
@@ -20,6 +21,13 @@ export default {
     setup() {
         const route = useRoute();
         const isSpatialRoute = computed(() => Boolean(route.meta.spatial));
+        provide(staffAudioKey, {
+            output: shallowRef(null),
+            pitch: ref(0),
+            pitchAvailable: isSpatialRoute,
+            requested: ref(true),
+            enabled: ref(false),
+        });
         return { isSpatialRoute };
     },
 };

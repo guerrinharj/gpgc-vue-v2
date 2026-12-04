@@ -1,6 +1,8 @@
 const REVERB_SECONDS = 8;
 const SAMPLE_START_SECONDS = 0.043;
 
+export const staffAudioKey = Symbol('staffAudio');
+
 // Sounding pitches, written an octave higher under the treble clef with an 8 below.
 export const STAFF_SAMPLES = [
     { id: 1, pitch: 'E♭3', y: 38 },
@@ -15,7 +17,8 @@ export const STAFF_SAMPLES = [
     { id: 10, pitch: 'B♭4', y: 5, ledger: 3 },
 ];
 
-export async function createStaffAudio(context, signal) {
+export async function createStaffAudio(destination, signal) {
+    const context = destination.context;
     const base = process.env.BASE_URL || '/';
     const buffers = await Promise.all(STAFF_SAMPLES.map(async ({ id }) => {
         const filename = `note Audio-${id}.mp3`;
@@ -29,7 +32,7 @@ export async function createStaffAudio(context, signal) {
 
     const output = context.createGain();
     output.gain.value = 0.25;
-    output.connect(context.destination);
+    output.connect(destination);
 
     const reverb = context.createConvolver();
     const impulse = context.createBuffer(2, Math.round(context.sampleRate * REVERB_SECONDS), context.sampleRate);
@@ -79,29 +82,42 @@ export async function createStaffAudio(context, signal) {
     chorusLfo.start();
 
     let lastAttack = -Infinity;
+    const sources = new Set();
 
-    return function play(sampleIds) {
+    function play(sampleIds, semitones) {
         if (context.state !== 'running') return;
 
         const now = context.currentTime;
         if (now - lastAttack < 0.09) return;
         lastAttack = now;
 
+        const rate = 2 ** (semitones / 12);
         const level = 2.5 / Math.sqrt(sampleIds.length);
         for (const id of sampleIds) {
             const source = context.createBufferSource();
             source.buffer = samples.get(id);
+            source.playbackRate.value = rate;
             const envelope = context.createGain();
-            const end = now + source.buffer.duration - SAMPLE_START_SECONDS;
+            const end = now + (source.buffer.duration - SAMPLE_START_SECONDS) / rate;
             envelope.gain.setValueAtTime(level, now);
             envelope.gain.setValueAtTime(level, end - 0.035);
             envelope.gain.linearRampToValueAtTime(0, end);
             source.connect(envelope).connect(voices);
             source.start(now, SAMPLE_START_SECONDS);
+            sources.add(source);
             source.onended = () => {
+                sources.delete(source);
                 source.disconnect();
                 envelope.disconnect();
             };
         }
-    };
+    }
+
+    function dispose() {
+        output.disconnect();
+        chorusLfo.stop();
+        for (const source of sources) source.stop();
+    }
+
+    return { play, dispose };
 }

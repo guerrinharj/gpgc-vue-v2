@@ -4,7 +4,7 @@
             <strong>Performance Recorder</strong>
             <span :class="['status', { recording }]">{{ recording ? '● REC' : 'READY' }}</span>
         </div>
-        <p class="description">Record your live Looper performance, including keyboard jumps, pitch changes and audio effects.</p>
+        <p class="description">Record the live mix, including the score, track playback, loops and audio effects.</p>
         <div class="clock">{{ formatTime(elapsed) }}</div>
         <div class="controls">
             <button type="button" :disabled="!canRecord || recording || processing" @click="startRecording">● REC</button>

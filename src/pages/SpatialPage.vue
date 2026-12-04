@@ -58,6 +58,7 @@
                     {{ Math.min(records.length, Math.round(scrollPosition) + 1) }}
                     /
                     {{ records.length }}
+                    <span v-if="soundRequested && scorePitch"> · {{ scorePitch > 0 ? '+' : '' }}{{ scorePitch }} st</span>
                 </span>
             </div>
 
@@ -70,10 +71,10 @@
                     class="spatial-sound"
                     type="button"
                     aria-label="Score audio"
-                    :aria-pressed="soundEnabled"
+                    :aria-pressed="soundRequested"
                     :disabled="!audioSupported"
                     @click="toggleSound"
-                >{{ soundLoading ? 'Loading sound…' : soundEnabled ? 'Sound on' : 'Sound off' }}</button>
+                >{{ soundLoading ? 'Loading sound…' : soundRequested ? 'Sound on' : 'Sound off' }}</button>
 
                 <button
                     type="button"
@@ -185,6 +186,7 @@
 <script>
 import {
     computed,
+    inject,
     nextTick,
     onMounted,
     onBeforeUnmount,
@@ -203,7 +205,7 @@ import {
 
 import EntryModal from '@/components/EntryModal.vue';
 import AskGPGC from '@/components/AskGPGC.vue';
-import { createStaffAudio, STAFF_SAMPLES } from '@/utils/staff-audio';
+import { createStaffAudio, STAFF_SAMPLES, staffAudioKey } from '@/utils/staff-audio';
 
 const STAFF_CHORDS = [[1, 3, 6], [2, 5, 7], [1, 2, 5, 6], [3, 6, 9]];
 const STAFF_NOTES_BY_ID = new Map(STAFF_SAMPLES.map(note => [note.id, note]));
@@ -412,13 +414,16 @@ export default {
         let mouseDrag = null;
         const scrollPosition = ref(0);
         const staffPosition = ref(0);
-        const soundEnabled = ref(false);
+        const {
+            output: scoreOutput,
+            pitch: scorePitch,
+            enabled: soundEnabled,
+            requested: soundRequested,
+        } = inject(staffAudioKey);
         const soundLoading = ref(false);
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        const audioSupported = Boolean(AudioContextClass);
-        let staffAudioContext = null;
+        const audioSupported = computed(() => Boolean(scoreOutput.value));
         let staffAudioLoad = null;
-        let playStaffNotes = null;
+        let staffAudio = null;
         let lastPlayedIndex = -1;
 
         const sectionLabel = computed(() => {
@@ -477,45 +482,59 @@ export default {
         });
 
         function stopStaffAudio() {
-            const context = staffAudioContext;
-            staffAudioContext = null;
             staffAudioLoad?.abort();
             staffAudioLoad = null;
-            playStaffNotes = null;
+            staffAudio?.dispose();
+            staffAudio = null;
             soundEnabled.value = false;
             soundLoading.value = false;
-            if (context) context.close().catch(() => {});
         }
 
-        async function toggleSound() {
-            if (staffAudioContext) {
-                stopStaffAudio();
-                return;
-            }
+        async function startStaffAudio() {
+            const destination = scoreOutput.value;
+            if (!destination || staffAudio || staffAudioLoad) return;
 
-            let context;
+            const load = new AbortController();
+            staffAudioLoad = load;
+            soundLoading.value = true;
             try {
-                context = new AudioContextClass();
-                staffAudioContext = context;
-                const load = new AbortController();
-                staffAudioLoad = load;
-                soundLoading.value = true;
-                await context.resume();
-                if (staffAudioContext !== context) return;
-
-                const play = await createStaffAudio(context, load.signal);
-                if (staffAudioContext !== context) return;
-                playStaffNotes = play;
+                const audio = await createStaffAudio(destination, load.signal);
+                if (load.signal.aborted) {
+                    audio.dispose();
+                    return;
+                }
+                staffAudio = audio;
                 staffAudioLoad = null;
                 lastPlayedIndex = -1;
                 soundLoading.value = false;
                 soundEnabled.value = true;
             } catch (error) {
-                if (context && staffAudioContext !== context) return;
+                if (load.signal.aborted) return;
                 stopStaffAudio();
+                soundRequested.value = false;
                 console.warn('Score audio:', error);
             }
         }
+
+        function unlockStaffAudio() {
+            const context = scoreOutput.value?.context;
+            if (soundRequested.value && props.section !== 'about' && context?.state === 'suspended') {
+                void context.resume().catch(() => {});
+            }
+        }
+
+        function toggleSound() {
+            soundRequested.value = !soundRequested.value;
+            unlockStaffAudio();
+        }
+
+        watch([scoreOutput, soundRequested, () => props.section], () => {
+            if (soundRequested.value && props.section !== 'about' && scoreOutput.value) {
+                void startStaffAudio();
+            } else {
+                stopStaffAudio();
+            }
+        }, { immediate: true });
 
         const subtitle = entry => {
             if (props.section === 'releases') {
@@ -724,7 +743,7 @@ export default {
 
             staffPosition.value = motionReduced ? Math.round(current) : current;
 
-            if (playStaffNotes && props.section !== 'about') {
+            if (staffAudio && scoreOutput.value?.context.state === 'running') {
                 const nearest = Math.round(current);
                 const nearCenter = Math.abs(current - nearest) < 0.06;
                 const lastCrossed = current >= previousPosition ? Math.floor(current) : Math.ceil(current);
@@ -734,7 +753,7 @@ export default {
                 const sampleIds = staffSequence.value[index];
 
                 if (sampleIds && index !== lastPlayedIndex && (nearCenter || crossed)) {
-                    playStaffNotes(sampleIds);
+                    staffAudio.play(sampleIds, scorePitch.value);
                     lastPlayedIndex = index;
                 }
             }
@@ -1181,6 +1200,8 @@ export default {
         );
 
         onMounted(async () => {
+            window.addEventListener('pointerup', unlockStaffAudio);
+            window.addEventListener('keydown', unlockStaffAudio);
             window.addEventListener(
                 'keydown',
                 onKeyDown
@@ -1201,6 +1222,8 @@ export default {
 
             cancelAnimationFrame(requestId);
 
+            window.removeEventListener('pointerup', unlockStaffAudio);
+            window.removeEventListener('keydown', unlockStaffAudio);
             window.removeEventListener(
                 'keydown',
                 onKeyDown
@@ -1220,8 +1243,9 @@ export default {
             scrollPosition,
             staffNotes,
             audioSupported,
-            soundEnabled,
+            soundRequested,
             soundLoading,
+            scorePitch,
             toggleSound,
             onWheel,
             onTouchStart,

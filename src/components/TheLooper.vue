@@ -189,7 +189,7 @@
             <div class="pitch-controls">
                 <button
                     type="button"
-                    :disabled="!hasTrack || pitchSemitones <= -12"
+                    :disabled="!canTranspose || pitchSemitones <= -12"
                     :aria-label="`Decrease pitch by ${pitchStep} semitones`"
                     @click="changePitch(-pitchStep)"
                 >
@@ -197,7 +197,7 @@
                 </button>
                 <button
                     type="button"
-                    :disabled="!hasTrack || pitchSemitones === 0"
+                    :disabled="!canTranspose || pitchSemitones === 0"
                     class="pitch-reset"
                     @click="resetPitch"
                 >
@@ -205,7 +205,7 @@
                 </button>
                 <button
                     type="button"
-                    :disabled="!hasTrack || pitchSemitones >= 12"
+                    :disabled="!canTranspose || pitchSemitones >= 12"
                     :aria-label="`Increase pitch by ${pitchStep} semitones`"
                     @click="changePitch(pitchStep)"
                 >
@@ -457,11 +457,13 @@
 <script>
 import {
     computed,
+    inject,
     onBeforeUnmount,
     onMounted,
     ref,
     watch,
 } from 'vue';
+import { staffAudioKey } from '@/utils/staff-audio';
 export default {
     name: 'TheLooper',
     props: {
@@ -578,7 +580,7 @@ export default {
         const start = ref(0);
         const end = ref(0);
         const direction = ref('forward');
-        const pitchSemitones = ref(0);
+        const { pitch: pitchSemitones, pitchAvailable } = inject(staffAudioKey);
         const pitchStep = ref(3);
         const attackMs = ref(50);
         const envelopeRef = ref(null);
@@ -687,6 +689,7 @@ export default {
             activeDuration.value > 0
             );
         });
+        const canTranspose = computed(() => hasTrack.value || pitchAvailable.value);
         const loopLength = computed(() => {
             return Math.max(0, end.value - start.value);
         });
@@ -1050,7 +1053,7 @@ Number(end.value) || maximum,
             normalizePoints();
         }
         function changePitch(amount) {
-            if (!hasTrack.value) {
+            if (!canTranspose.value) {
                 return;
             }
             const nextPitch = Math.max(-12, Math.min(12, pitchSemitones.value + amount));
@@ -1067,7 +1070,7 @@ Number(end.value) || maximum,
             pitchSemitones.value = 0;
         }
         function onKeyDown(event) {
-            if (!hasTrack.value) {
+            if (!canTranspose.value) {
                 return;
             }
             if (
@@ -1122,7 +1125,7 @@ Number(end.value) || maximum,
                 return;
             }
             // Trigger loops: 1–9 and 0
-            if (!event.shiftKey) {
+            if (hasTrack.value && !event.shiftKey) {
                 const digit = event.code.match(
                     /^(?:Digit|Numpad)([0-9])$/
                 );
@@ -2227,6 +2230,7 @@ value.charCodeAt(index)
             directions,
             directionDescription,
             pitchSemitones,
+            canTranspose,
             pitchStep,
             attackMs,
             releaseMs,
