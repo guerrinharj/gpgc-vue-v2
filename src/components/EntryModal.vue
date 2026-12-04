@@ -9,407 +9,429 @@
             class="entry-overlay"
             role="presentation"
             @click.self="requestClose"
+            @wheel.self.prevent="$emit('scene-wheel', $event)"
+            @touchstart.self.passive="$emit('scene-touch-start', $event)"
+            @touchmove.self.prevent="$emit('scene-touch-move', $event)"
+            @touchend.self="$emit('scene-touch-end')"
+            @touchcancel.self="$emit('scene-touch-end')"
+            @pointermove.passive="trackEntryPointer"
+            @pointerleave="resetEntryPointer"
         >
-            <section
-                ref="dialog"
-                class="entry-dialog"
-                :class="{ 'release-dialog': section === 'releases' }"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="entry-heading"
-                tabindex="-1"
+            <div
+                ref="entryFrame"
+                class="entry-frame"
+                :style="entryPose"
             >
-                <button
-                    class="entry-close"
-                    type="button"
-                    aria-label="Close"
-                    @click="requestClose"
-                >
-                    ×
-                </button>
-
-                <template v-if="section === 'releases'">
-                    <div
-                        class="entry-layout"
-                        :class="{ 'no-cover': !covers.length }"
-                    >
-                        <div
-                            v-if="covers.length"
-                            class="entry-cover-column"
+                <div class="entry-float">
+                    <div class="entry-box">
+                        <div class="entry-face entry-face--left" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--right" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--top" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--bottom" aria-hidden="true"></div>
+                        <div class="entry-face entry-face--back" aria-hidden="true"></div>
+                        <section
+                            ref="dialog"
+                            class="entry-dialog"
+                            :class="{ 'release-dialog': section === 'releases' }"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="entry-heading"
+                            tabindex="-1"
                         >
-                            <div class="entry-cover">
-                                <img
-                                    :src="covers[coverIndex]"
-                                    :alt="`${entry.name} cover`"
-                                />
-                            </div>
-
-                            <div
-                                v-if="covers.length > 1"
-                                class="cover-controls"
+                            <button
+                                class="entry-close"
+                                type="button"
+                                aria-label="Close"
+                                @click="requestClose"
                             >
-                                <button
-                                    type="button"
-                                    aria-label="Previous cover"
-                                    @click="changeCover(-1)"
-                                >
-                                    ←
-                                </button>
+                                ×
+                            </button>
 
-                                <span>
-                                    {{ coverIndex + 1 }} / {{ covers.length }}
-                                </span>
-
-                                <button
-                                    type="button"
-                                    aria-label="Next cover"
-                                    @click="changeCover(1)"
+                            <template v-if="section === 'releases'">
+                                <div
+                                    class="entry-layout"
+                                    :class="{ 'no-cover': !covers.length }"
                                 >
-                                    →
-                                </button>
-                            </div>
-
-                            <div class="cover-links">
-                                <button
-                                    v-if="playableTracks.length"
-                                    class="action-icon"
-                                    type="button"
-                                    aria-label="Play release"
-                                    title="Play"
-                                    @click="play(playableTracks[0])"
-                                >
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.6"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        aria-hidden="true"
+                                    <div
+                                        v-if="covers.length"
+                                        class="entry-cover-column"
                                     >
-                                        <path
-                                            d="M8 5.5L19 12L8 18.5V5.5Z"
-                                            fill="currentColor"
-                                            stroke="none"
-                                        />
-                                    </svg>
-                                </button>
+                                        <div class="entry-cover">
+                                            <img
+                                                :src="covers[coverIndex]"
+                                                :alt="`${entry.name} cover`"
+                                            />
+                                        </div>
 
-                                <a
-                                    v-if="validUrl(entry.download_link)"
-                                    class="action-icon"
-                                    :href="entry.download_link"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="Download release"
-                                    title="Download"
-                                >
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.6"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <path d="M12 3V16" />
-                                        <path d="M7 11L12 16L17 11" />
-                                        <path d="M4 17V20H20V17" />
-                                    </svg>
-                                </a>
-                            </div>
-                        </div>
+                                        <div
+                                            v-if="covers.length > 1"
+                                            class="cover-controls"
+                                        >
+                                            <button
+                                                type="button"
+                                                aria-label="Previous cover"
+                                                @click="changeCover(-1)"
+                                            >
+                                                ←
+                                            </button>
 
-                        <div class="entry-content">
-                            <h1 id="entry-heading">
-                                {{ entry.name }}
-                            </h1>
+                                            <span>
+                                                {{ coverIndex + 1 }} / {{ covers.length }}
+                                            </span>
 
-                            <h2>{{ entry.artist_name }}</h2>
+                                            <button
+                                                type="button"
+                                                aria-label="Next cover"
+                                                @click="changeCover(1)"
+                                            >
+                                                →
+                                            </button>
+                                        </div>
 
-                            <div
-                                v-if="tracks.length"
-                                class="entry-tracks"
-                            >
-                                <button
-                                    v-for="(track, index) in tracks"
-                                    :key="track.id ?? index"
-                                    type="button"
-                                    :disabled="!validUrl(track.url)"
-                                    @click="play(track)"
-                                >
-                                    {{ index + 1 }}.
-                                    <b>
-                                        {{ track.name || track.title || 'Untitled' }}
-                                    </b>
-                                </button>
-                            </div>
+                                        <div class="cover-links">
+                                            <button
+                                                v-if="playableTracks.length"
+                                                class="action-icon"
+                                                type="button"
+                                                aria-label="Play release"
+                                                title="Play"
+                                                @click="play(playableTracks[0])"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="1.6"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    aria-hidden="true"
+                                                >
+                                                    <path
+                                                        d="M8 5.5L19 12L8 18.5V5.5Z"
+                                                        fill="currentColor"
+                                                        stroke="none"
+                                                    />
+                                                </svg>
+                                            </button>
 
-                            <p
-                                v-else-if="detailsLoading"
-                                class="entry-muted"
-                            >
-                                Loading tracks…
-                            </p>
+                                            <a
+                                                v-if="validUrl(entry.download_link)"
+                                                class="action-icon"
+                                                :href="entry.download_link"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                aria-label="Download release"
+                                                title="Download"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="1.6"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    aria-hidden="true"
+                                                >
+                                                    <path d="M12 3V16" />
+                                                    <path d="M7 11L12 16L17 11" />
+                                                    <path d="M4 17V20H20V17" />
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </div>
 
-                            <p
-                                v-else
-                                class="entry-muted"
-                            >
-                                Tracklist unavailable.
-                            </p>
+                                    <div class="entry-content">
+                                        <h1 id="entry-heading">
+                                            {{ entry.name }}
+                                        </h1>
 
-                            <div class="entry-meta">
-                                <p v-if="entry.release_type">
-                                    <b>Type:</b>
-                                    {{ entry.release_type }}
-                                </p>
+                                        <h2>{{ entry.artist_name }}</h2>
 
-                                <p v-if="entry.release_date">
-                                    <b>Release date:</b>
-                                    {{ entry.release_date }}
-                                </p>
+                                        <div
+                                            v-if="tracks.length"
+                                            class="entry-tracks"
+                                        >
+                                            <button
+                                                v-for="(track, index) in tracks"
+                                                :key="track.id ?? index"
+                                                type="button"
+                                                :disabled="!validUrl(track.url)"
+                                                @click="play(track)"
+                                            >
+                                                {{ index + 1 }}.
+                                                <b>
+                                                    {{ track.name || track.title || 'Untitled' }}
+                                                </b>
+                                            </button>
+                                        </div>
 
-                                <p v-if="entry.label">
-                                    <b>Label:</b>
-                                    {{ asText(entry.label) }}
-                                </p>
+                                        <p
+                                            v-else-if="detailsLoading"
+                                            class="entry-muted"
+                                        >
+                                            Loading tracks…
+                                        </p>
 
-                                <p v-if="entry.format">
-                                    <b>Format:</b>
-                                    {{ asText(entry.format) }}
-                                </p>
+                                        <p
+                                            v-else
+                                            class="entry-muted"
+                                        >
+                                            Tracklist unavailable.
+                                        </p>
+
+                                        <div class="entry-meta">
+                                            <p v-if="entry.release_type">
+                                                <b>Type:</b>
+                                                {{ entry.release_type }}
+                                            </p>
+
+                                            <p v-if="entry.release_date">
+                                                <b>Release date:</b>
+                                                {{ entry.release_date }}
+                                            </p>
+
+                                            <p v-if="entry.label">
+                                                <b>Label:</b>
+                                                {{ asText(entry.label) }}
+                                            </p>
+
+                                            <p v-if="entry.format">
+                                                <b>Format:</b>
+                                                {{ asText(entry.format) }}
+                                            </p>
+
+                                            <p
+                                                v-for="(note, index) in notes"
+                                                :key="index"
+                                            >
+                                                {{ note }}
+                                            </p>
+
+                                            <p
+                                                v-for="([credit, person], index) in credits"
+                                                :key="index"
+                                            >
+                                                <b>{{ credit }}:</b>
+                                                {{ asText(person) }}
+                                            </p>
+
+                                            <p v-if="isAuthenticated && entry.slug">
+                                                <router-link
+                                                    :to="`/update-release/${entry.slug}`"
+                                                >
+                                                    Edit release
+                                                </router-link>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template v-else-if="section === 'artists'">
+                                <h1 id="entry-heading">
+                                    {{ entry.name }}
+                                </h1>
+
+                                <h2>
+                                    {{ entry.group ? 'Group' : 'Solo' }}
+                                </h2>
 
                                 <p
-                                    v-for="(note, index) in notes"
-                                    :key="index"
+                                    v-if="detailsLoading"
+                                    class="entry-muted"
                                 >
-                                    {{ note }}
+                                    Loading releases…
                                 </p>
+
+                                <div v-else class="entry-list">
+                                    <button
+                                        v-for="release in sortedArtistReleases"
+                                        :key="release.id ?? release.slug"
+                                        type="button"
+                                        @click="$emit('open-release', release)"
+                                    >
+                                        <strong>{{ release.name }}</strong>
+
+                                        <span v-if="release.year">
+                                            {{ release.year }}
+                                        </span>
+                                    </button>
+
+                                    <p
+                                        v-if="!sortedArtistReleases.length"
+                                        class="entry-muted"
+                                    >
+                                        No releases listed.
+                                    </p>
+                                </div>
 
                                 <p
-                                    v-for="([credit, person], index) in credits"
-                                    :key="index"
+                                    v-if="isAuthenticated && entry.slug"
+                                    class="entry-admin"
                                 >
-                                    <b>{{ credit }}:</b>
-                                    {{ asText(person) }}
-                                </p>
-
-                                <p v-if="isAuthenticated && entry.slug">
                                     <router-link
-                                        :to="`/update-release/${entry.slug}`"
+                                        :to="`/update-artist/${entry.slug}`"
                                     >
-                                        Edit release
+                                        Edit artist
                                     </router-link>
                                 </p>
-                            </div>
-                        </div>
+                            </template>
+
+                            <template v-else-if="section === 'featurings'">
+                                <h1 id="entry-heading">
+                                    {{ entry.name }}
+                                </h1>
+
+                                <h2>{{ entry.artist }}</h2>
+
+                                <div class="entry-meta">
+                                    <p v-if="entry.credit">
+                                        <b>Credit:</b>
+                                        {{ asText(entry.credit) }}
+                                    </p>
+
+                                    <p v-if="entry.release_date">
+                                        <b>Release date:</b>
+                                        {{ entry.release_date }}
+                                    </p>
+
+                                    <p v-if="validUrl(entry.url)">
+                                        <a
+                                            class="action-icon"
+                                            :href="entry.url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label="Open release"
+                                            title="Open release"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.6"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M7 17L17 7" />
+                                                <path d="M8 7H17V16" />
+                                            </svg>
+                                        </a>
+                                    </p>
+
+                                    <p v-if="isAuthenticated && entry.slug">
+                                        <router-link
+                                            :to="`/update-featuring/${entry.slug}`"
+                                        >
+                                            Edit featuring
+                                        </router-link>
+                                    </p>
+                                </div>
+                            </template>
+
+                            <template v-else-if="section === 'soundtracks'">
+                                <h1 id="entry-heading">
+                                    {{ entry.name }}
+                                </h1>
+
+                                <h2>{{ entry.company }}</h2>
+
+                                <div class="entry-meta">
+                                    <p v-if="entry.year">
+                                        <b>Year:</b>
+                                        {{ entry.year }}
+                                    </p>
+
+                                    <p v-if="validUrl(entry.url)">
+                                        <a
+                                            class="action-icon"
+                                            :href="entry.url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label="Open soundtrack"
+                                            title="Open soundtrack"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.6"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M7 17L17 7" />
+                                                <path d="M8 7H17V16" />
+                                            </svg>
+                                        </a>
+                                    </p>
+
+                                    <p v-if="isAuthenticated && entry.slug">
+                                        <router-link
+                                            :to="`/update-soundtrack/${entry.slug}`"
+                                        >
+                                            Edit soundtrack
+                                        </router-link>
+                                    </p>
+                                </div>
+                            </template>
+
+                            <template v-else>
+                                <h1 id="entry-heading">About</h1>
+
+                                <div class="about-copy">
+                                    <p>
+                                        Hi, my name is
+                                        <b>Gabriel Pessoa Guerra Cavalcanti</b>.
+                                        I'm a musician, producer and web developer
+                                        and the purpose of this site is to catalog
+                                        and serve as a streaming player to everything
+                                        I've done related to <b>music</b>.
+                                    </p>
+
+                                    <p>
+                                        As the years went by, and I got more and more
+                                        cursed by this abstract entity called
+                                        <b>music</b>, I've made the questionable choice
+                                        to constantly release stuff under different
+                                        groups, pseudonyms, aliases, featurings,
+                                        soundtracks etc., making things harder to
+                                        catalog. I've also released under different
+                                        labels such as Future Times, PAN,
+                                        Superconscious Records, 2 Headed Deer,
+                                        Confuso Editions, etc and managed labels
+                                        such as <b>40% Foda/Maneirissimo</b>
+                                        and my own <b>Gpgc Discos</b>.
+                                    </p>
+
+                                    <p>
+                                        To clarify, not everything still exists;
+                                        some files and links just got lost or broken,
+                                        but they are documented here.
+                                    </p>
+
+                                    <p>
+                                        This website was built with <b>Vue</b>,
+                                        powered by a <b>Ruby on Rails API</b>.
+                                        You can check the source code from the front
+                                        <a
+                                            href="https://github.com/guerrinharj/gpgc-vue"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >here</a>
+                                        and the back
+                                        <a
+                                            href="https://github.com/guerrinharj/gpgc-api"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >here</a>.
+                                    </p>
+                                </div>
+                            </template>
+                        </section>
                     </div>
-                </template>
-
-                <template v-else-if="section === 'artists'">
-                    <h1 id="entry-heading">
-                        {{ entry.name }}
-                    </h1>
-
-                    <h2>
-                        {{ entry.group ? 'Group' : 'Solo' }}
-                    </h2>
-
-                    <p
-                        v-if="detailsLoading"
-                        class="entry-muted"
-                    >
-                        Loading releases…
-                    </p>
-
-                    <div v-else class="entry-list">
-                        <button
-                            v-for="release in sortedArtistReleases"
-                            :key="release.id ?? release.slug"
-                            type="button"
-                            @click="$emit('open-release', release)"
-                        >
-                            <strong>{{ release.name }}</strong>
-
-                            <span v-if="release.year">
-                                {{ release.year }}
-                            </span>
-                        </button>
-
-                        <p
-                            v-if="!sortedArtistReleases.length"
-                            class="entry-muted"
-                        >
-                            No releases listed.
-                        </p>
-                    </div>
-
-                    <p
-                        v-if="isAuthenticated && entry.slug"
-                        class="entry-admin"
-                    >
-                        <router-link
-                            :to="`/update-artist/${entry.slug}`"
-                        >
-                            Edit artist
-                        </router-link>
-                    </p>
-                </template>
-
-                <template v-else-if="section === 'featurings'">
-                    <h1 id="entry-heading">
-                        {{ entry.name }}
-                    </h1>
-
-                    <h2>{{ entry.artist }}</h2>
-
-                    <div class="entry-meta">
-                        <p v-if="entry.credit">
-                            <b>Credit:</b>
-                            {{ asText(entry.credit) }}
-                        </p>
-
-                        <p v-if="entry.release_date">
-                            <b>Release date:</b>
-                            {{ entry.release_date }}
-                        </p>
-
-                        <p v-if="validUrl(entry.url)">
-                            <a
-                                class="action-icon"
-                                :href="entry.url"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Open release"
-                                title="Open release"
-                            >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.6"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M7 17L17 7" />
-                                    <path d="M8 7H17V16" />
-                                </svg>
-                            </a>
-                        </p>
-
-                        <p v-if="isAuthenticated && entry.slug">
-                            <router-link
-                                :to="`/update-featuring/${entry.slug}`"
-                            >
-                                Edit featuring
-                            </router-link>
-                        </p>
-                    </div>
-                </template>
-
-                <template v-else-if="section === 'soundtracks'">
-                    <h1 id="entry-heading">
-                        {{ entry.name }}
-                    </h1>
-
-                    <h2>{{ entry.company }}</h2>
-
-                    <div class="entry-meta">
-                        <p v-if="entry.year">
-                            <b>Year:</b>
-                            {{ entry.year }}
-                        </p>
-
-                        <p v-if="validUrl(entry.url)">
-                            <a
-                                class="action-icon"
-                                :href="entry.url"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Open soundtrack"
-                                title="Open soundtrack"
-                            >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.6"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M7 17L17 7" />
-                                    <path d="M8 7H17V16" />
-                                </svg>
-                            </a>
-                        </p>
-
-                        <p v-if="isAuthenticated && entry.slug">
-                            <router-link
-                                :to="`/update-soundtrack/${entry.slug}`"
-                            >
-                                Edit soundtrack
-                            </router-link>
-                        </p>
-                    </div>
-                </template>
-
-                <template v-else>
-                    <h1 id="entry-heading">About</h1>
-
-                    <div class="about-copy">
-                        <p>
-                            Hi, my name is
-                            <b>Gabriel Pessoa Guerra Cavalcanti</b>.
-                            I'm a musician, producer and web developer
-                            and the purpose of this site is to catalog
-                            and serve as a streaming player to everything
-                            I've done related to <b>music</b>.
-                        </p>
-
-                        <p>
-                            As the years went by, and I got more and more
-                            cursed by this abstract entity called
-                            <b>music</b>, I've made the questionable choice
-                            to constantly release stuff under different
-                            groups, pseudonyms, aliases, featurings,
-                            soundtracks etc., making things harder to
-                            catalog. I've also released under different
-                            labels such as Future Times, PAN,
-                            Superconscious Records, 2 Headed Deer,
-                            Confuso Editions, etc and managed labels
-                            such as <b>40% Foda/Maneirissimo</b>
-                            and my own <b>Gpgc Discos</b>.
-                        </p>
-
-                        <p>
-                            To clarify, not everything still exists;
-                            some files and links just got lost or broken,
-                            but they are documented here.
-                        </p>
-
-                        <p>
-                            This website was built with <b>Vue</b>,
-                            powered by a <b>Ruby on Rails API</b>.
-                            You can check the source code from the front
-                            <a
-                                href="https://github.com/guerrinharj/gpgc-vue"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >here</a>
-                            and the back
-                            <a
-                                href="https://github.com/guerrinharj/gpgc-api"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >here</a>.
-                        </p>
-                    </div>
-                </template>
-            </section>
+                </div>
+            </div>
         </div>
     </Transition>
 </template>
@@ -426,6 +448,8 @@ import {
 import {
     useStore,
 } from 'vuex';
+
+const nextEntrySide = new Map();
 
 export default {
     name: 'EntryModal',
@@ -456,12 +480,61 @@ export default {
         'close',
         'play-track',
         'open-release',
+        'scene-wheel',
+        'scene-touch-start',
+        'scene-touch-move',
+        'scene-touch-end',
     ],
 
     setup(props, { emit }) {
         const store = useStore();
 
         const dialog = ref(null);
+        const entryFrame = ref(null);
+        const entryMotion = window.matchMedia('(min-width: 701px) and (prefers-reduced-motion: no-preference)');
+        const side = nextEntrySide.get(props.section) ?? (Math.random() < 0.5 ? -1 : 1);
+        nextEntrySide.set(props.section, -side);
+        const entryPose = {
+            '--entry-tilt-x': (2 + Math.random() * 4) + 'deg',
+            '--entry-tilt-y': side * (5 + Math.random() * 3) + 'deg',
+            '--entry-tilt-z': (Math.random() * 4 - 2) + 'deg',
+            '--entry-perspective-x': side > 0 ? '0%' : '100%',
+        };
+        let pointerFrame = null;
+        let pointerX = 0;
+        let pointerY = 0;
+
+        function trackEntryPointer(event) {
+            if (
+                !entryMotion.matches ||
+                event.pointerType !== 'mouse' ||
+                event.buttons ||
+                event.target.closest('button, a') ||
+                dialog.value?.querySelector(':focus-visible')
+            ) {
+                return;
+            }
+            pointerX = event.clientX / window.innerWidth * 2 - 1;
+            pointerY = event.clientY / window.innerHeight * 2 - 1;
+            if (pointerFrame === null) {
+                pointerFrame = requestAnimationFrame(() => {
+                    pointerFrame = null;
+                    const style = entryFrame.value?.style;
+                    style?.setProperty('--entry-pointer-x', pointerX);
+                    style?.setProperty('--entry-pointer-y', pointerY);
+                });
+            }
+        }
+
+        function resetEntryPointer() {
+            if (pointerFrame !== null) {
+                cancelAnimationFrame(pointerFrame);
+                pointerFrame = null;
+            }
+            entryFrame.value?.style.removeProperty('--entry-pointer-x');
+            entryFrame.value?.style.removeProperty('--entry-pointer-y');
+        }
+
         const coverIndex = ref(0);
         const visible = ref(false);
         const closing = ref(false);
@@ -581,6 +654,7 @@ export default {
 
         onMounted(async () => {
             document.addEventListener('keydown', onKey);
+            entryMotion.addEventListener('change', resetEntryPointer);
 
             visible.value = true;
 
@@ -591,10 +665,16 @@ export default {
 
         onBeforeUnmount(() => {
             document.removeEventListener('keydown', onKey);
+            entryMotion.removeEventListener('change', resetEntryPointer);
+            resetEntryPointer();
         });
 
         return {
             dialog,
+            entryFrame,
+            entryPose,
+            trackEntryPointer,
+            resetEntryPointer,
             coverIndex,
             covers,
             tracks,
@@ -617,6 +697,7 @@ export default {
 
 <style scoped>
 .entry-overlay {
+    --entry-backdrop: rgba(0, 0, 0, 0.933);
     position: fixed;
     inset: 0;
     z-index: 100;
@@ -624,20 +705,140 @@ export default {
     align-items: center;
     justify-content: center;
     padding: 26px;
-    background: rgba(0, 0, 0, 0.933);
+    background: var(--entry-backdrop);
+}
+
+.entry-frame {
+    width: min(820px, 100%);
+    pointer-events: none;
 }
 
 .entry-dialog {
     position: relative;
+    pointer-events: auto;
     overflow-y: auto;
     max-height: 91dvh;
-    width: min(820px, 100%);
+    width: 100%;
     background: #000;
     color: #fff;
     border: 1px solid #fff2;
     padding: 50px 43px 40px;
     text-align: left;
     outline: 0;
+}
+
+.entry-face {
+    display: none;
+}
+
+@media (min-width: 701px) {
+    .entry-overlay {
+        --entry-backdrop: transparent;
+    }
+
+    .entry-frame {
+        --entry-depth: 78px;
+        --entry-half-depth: calc(var(--entry-depth) / 2);
+        --entry-cursor-tilt: 2deg;
+        --entry-travel: 5px;
+        --entry-lift: 7px;
+        perspective: 1650px;
+        perspective-origin: var(--entry-perspective-x) 100%;
+        width: min(820px, calc(100% - 16px));
+    }
+
+    .entry-frame .entry-float,
+    .entry-frame .entry-box {
+        transform-style: preserve-3d;
+    }
+
+    .entry-frame .entry-float {
+        animation: entry-float 6s ease-in-out infinite;
+    }
+
+    @keyframes entry-float {
+        0%, 100% { transform: translateY(var(--entry-lift)); }
+        50% { transform: translateY(calc(-1 * var(--entry-lift))); }
+    }
+
+    .entry-frame .entry-box {
+        position: relative;
+        transform:
+            translate(
+                calc(var(--entry-pointer-x, 0) * var(--entry-travel)),
+                calc(var(--entry-pointer-y, 0) * var(--entry-travel))
+            )
+            rotateZ(var(--entry-tilt-z))
+            rotateX(calc(var(--entry-tilt-x) + var(--entry-pointer-y, 0) * var(--entry-cursor-tilt)))
+            rotateY(calc(var(--entry-tilt-y) + var(--entry-pointer-x, 0) * var(--entry-cursor-tilt)));
+        transition: transform 380ms ease-out;
+    }
+
+    .entry-frame:has(.entry-dialog:active, .entry-dialog :focus-visible) .entry-float {
+        animation-play-state: paused;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .entry-frame:has(.entry-dialog :is(button, a):hover) .entry-float {
+            animation-play-state: paused;
+        }
+    }
+
+    .entry-face {
+        display: block;
+        position: absolute;
+        border: 1px solid #666;
+        backface-visibility: hidden;
+    }
+
+    .entry-face--left,
+    .entry-face--right {
+        top: 0;
+        width: var(--entry-depth);
+        height: 100%;
+    }
+
+    .entry-face--left {
+        left: calc(-1 * var(--entry-half-depth));
+        background: #454545;
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateY(-90deg);
+    }
+
+    .entry-face--right {
+        right: calc(-1 * var(--entry-half-depth));
+        background: #454545;
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateY(90deg);
+    }
+
+    .entry-face--top,
+    .entry-face--bottom {
+        left: 0;
+        width: 100%;
+        height: var(--entry-depth);
+    }
+
+    .entry-face--top {
+        top: calc(-1 * var(--entry-half-depth));
+        background: #303030;
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateX(90deg);
+    }
+
+    .entry-face--bottom {
+        bottom: calc(-1 * var(--entry-half-depth));
+        background: #353535;
+        transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateX(-90deg);
+    }
+
+    .entry-face--back {
+        inset: 0;
+        background: #111;
+        transform: translateZ(calc(-1 * var(--entry-depth))) rotateY(180deg);
+    }
+
+    .entry-dialog {
+        max-height: min(91dvh, calc(100dvh - 68px));
+        border-color: #777;
+    }
 }
 
 /* SOFT REVEAL */
@@ -658,11 +859,11 @@ export default {
 .soft-reveal-enter-to,
 .soft-reveal-leave-from {
     opacity: 1;
-    background-color: rgba(0, 0, 0, 0.933);
+    background-color: var(--entry-backdrop);
 }
 
-.soft-reveal-enter-active .entry-dialog,
-.soft-reveal-leave-active .entry-dialog {
+.soft-reveal-enter-active .entry-frame,
+.soft-reveal-leave-active .entry-frame {
     transition:
         opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
         transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -670,14 +871,14 @@ export default {
     will-change: transform, opacity;
 }
 
-.soft-reveal-enter-from .entry-dialog,
-.soft-reveal-leave-to .entry-dialog {
+.soft-reveal-enter-from .entry-frame,
+.soft-reveal-leave-to .entry-frame {
     opacity: 0;
     transform: translateY(18px) scale(0.96);
 }
 
-.soft-reveal-enter-to .entry-dialog,
-.soft-reveal-leave-from .entry-dialog {
+.soft-reveal-enter-to .entry-frame,
+.soft-reveal-leave-from .entry-frame {
     opacity: 1;
     transform: translateY(0) scale(1);
 }
@@ -975,10 +1176,18 @@ export default {
 /* ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
+    .entry-frame .entry-float {
+        animation: none;
+    }
+
+    .entry-frame .entry-box {
+        transition: none;
+    }
+
     .soft-reveal-enter-active,
     .soft-reveal-leave-active,
-    .soft-reveal-enter-active .entry-dialog,
-    .soft-reveal-leave-active .entry-dialog,
+    .soft-reveal-enter-active .entry-frame,
+    .soft-reveal-leave-active .entry-frame,
     .action-icon {
         transition-duration: 0.01ms;
     }

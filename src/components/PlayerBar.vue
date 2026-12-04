@@ -1,459 +1,475 @@
 <template>
-    <aside class="audio-player" :class="{ expanded: showAudioTools, 'mobile-expanded': mobileExpanded }" aria-label="Audio player">
-        <audio
-            ref="audioRef"
-            crossorigin="anonymous"
-            preload="metadata"
-            @loadedmetadata="onMetadata"
-            @timeupdate="onTime"
-            @ended="onEnded"
-            @play="onAudioPlay"
-            @pause="onAudioPause"
-            @error="onAudioError"
-        ></audio>
-        <div class="mobile-mini-player">
-            <button
-                type="button"
-                class="mini-play"
-                :aria-label="playing ? 'Pause' : 'Play'"
-                :disabled="!currentTrack"
-                @click="toggle"
-            >{{ playing ? 'Ⅱ' : '▶' }}</button>
-            <button
-                type="button"
-                class="mini-track"
-                :aria-expanded="mobileExpanded"
-                @click="toggleMobilePlayer"
-            >{{ currentTrack?.name || 'Select a release' }}</button>
-            <button
-                type="button"
-                class="mini-expand"
-                :aria-label="mobileExpanded ? 'Collapse player' : 'Expand player'"
-                :aria-expanded="mobileExpanded"
-                @click="toggleMobilePlayer"
-            >{{ mobileExpanded ? '⌄' : '⌃' }}</button>
-        </div>
-        <button
-            v-if="mobileExpanded"
-            type="button"
-            class="mobile-collapse-button"
-            aria-label="Collapse player"
-            @click="toggleMobilePlayer"
-        >
-            ⌄
-        </button>
-
-        <div class="player-line">
-            <div class="current-track">
-                <router-link
-                    v-if="currentTrack?.releaseSlug"
-                    :to="`/releases/${currentTrack.releaseSlug}`"
-                >
-                    <strong>{{ currentTrack?.name || 'Select a release' }}</strong>
-                    <span>{{ currentTrack?.artist || '' }}</span>
-                </router-link>
-                <template v-else>
-                    <strong>{{ currentTrack?.name || 'Select a release' }}</strong>
-                    <span>{{ currentTrack?.artist || '' }}</span>
-                </template>
-            </div>
-            <div class="transport">
-                <button
-                    type="button"
-                    aria-label="Previous track"
-                    :disabled="!currentTrack"
-                    @click="previous"
-                >←</button>
-                <button
-                    type="button"
-                    :aria-label="playing ? 'Pause' : 'Play'"
-                    :disabled="!currentTrack"
-                    @click="toggle"
-                >{{ playing ? 'Ⅱ' : '▶' }}</button>
-                <button
-                    type="button"
-                    aria-label="Next track"
-                    :disabled="!currentTrack"
-                    @click="next"
-                >→</button>
-                <button
-                    type="button"
-                    class="shuffle-button"
-                    :class="{ active: radioMode }"
-                    :aria-pressed="radioMode"
-                    :disabled="shuffleLoading"
-                    :title="radioMode ? 'Restart shuffle' : 'Shuffle tracks from 2018 onward'"
-                    aria-label="Shuffle tracks from 2018 onward"
-                    @click="startShuffle"
-                >⤨</button>
-            </div>
-        </div>
-        <p
-            v-if="shuffleLoading"
-            class="shuffle-status"
-            role="status"
-        >
-            Loading shuffle…
-        </p>
-        <p
-            v-if="shuffleError"
-            class="player-error"
-            role="status"
-        >
-            {{ shuffleError }}
-        </p>
-        <div class="seek-line">
-            <span>{{ formatTime(currentTime) }}</span>
-            <input
-                type="range"
-                min="0"
-                max="1000"
-                :value="progress"
-                :disabled="!duration"
-                :style="rangeStyle(progress, 0, 1000)"
-                aria-label="Track position"
-                @input="seek"
-            />
-            <span>{{ formatTime(duration) }}</span>
-        </div>
-        <div class="tools-bar">
-            <button
-                type="button"
-                class="tools-toggle"
-                :aria-expanded="showAudioTools"
-                aria-controls="audio-tools-panel"
-                @click="toggleAudioTools"
-            >
-                <span class="tools-icon">☷</span>
-                <span>Audio Tools</span>
-                <span class="tools-chevron">
-                    {{ showAudioTools ? '⌃' : '⌄' }}
-                </span>
-            </button>
-            <label for="player-volume" class="volume-label">
-                <span>Volume</span>
-                <input
-                    id="player-volume"
-                    v-model.number="volume"
-                    type="range"
-                    min="0"
-                    max="100"
-                    :style="rangeStyle(volume, 0, 100)"
-                    @input="updateVolume"
-                />
-            </label>
-        </div>
-        <div
-            v-show="showAudioTools"
-            id="audio-tools-panel"
-            class="audio-tools-panel"
-        >
-            <div class="tools-panel-heading">
-                <span>AUDIO TOOLS</span>
-                <button type="button" @click="toggleAudioTools">CLOSE AUDIO TOOLS ×</button>
-            </div>
-            <div
-                class="tool-tabs"
-                role="group"
-                aria-label="Audio tools"
-            >
-                <button
-                    type="button"
-                    class="tool-tab"
-                    :class="{ active: activeTool === 'sound' }"
-                    :aria-pressed="activeTool === 'sound'"
-                    aria-controls="player-effects"
-                    @click="toggleTool('sound')"
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <line x1="4" y1="7" x2="20" y2="7" />
-                        <line x1="4" y1="17" x2="20" y2="17" />
-                        <circle cx="9" cy="7" r="2.5" fill="currentColor" stroke="none" />
-                        <circle cx="16" cy="17" r="2.5" fill="currentColor" stroke="none" />
-                    </svg>
-                    <span>Sound</span>
-                </button>
-                <button
-                    type="button"
-                    class="tool-tab"
-                    :class="{ active: activeTool === 'stems' }"
-                    :aria-pressed="activeTool === 'stems'"
-                    aria-controls="player-stems"
-                    @click="toggleTool('stems')"
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                    >
-                        <line x1="4" y1="10" x2="4" y2="14" />
-                        <line x1="8" y1="5" x2="8" y2="19" />
-                        <line x1="12" y1="2" x2="12" y2="22" />
-                        <line x1="16" y1="6" x2="16" y2="18" />
-                        <line x1="20" y1="9" x2="20" y2="15" />
-                    </svg>
-                    <span>Stems</span>
-                </button>
-                <button
-                    type="button"
-                    class="tool-tab"
-                    :class="{ active: activeTool === 'looper' }"
-                    :aria-pressed="activeTool === 'looper'"
-                    aria-controls="player-looper"
-                    @click="toggleTool('looper')"
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M17 2l4 4-4 4" />
-                        <path d="M3 11V9a3 3 0 0 1 3-3h15" />
-                        <path d="M7 22l-4-4 4-4" />
-                        <path d="M21 13v2a3 3 0 0 1-3 3H3" />
-                    </svg>
-                    <span>Looper</span>
-                </button>
-                <button
-                    type="button"
-                    class="tool-tab"
-                    :class="{ active: activeTool === 'recorder' }"
-                    :aria-pressed="activeTool === 'recorder'"
-                    aria-controls="player-recorder"
-                    @click="toggleTool('recorder')"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                        <circle cx="12" cy="12" r="7" />
-                        <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
-                    </svg>
-                    <span>Record</span>
-                </button>
-            </div>
-            <div
-                v-show="activeTool === 'sound'"
-                id="player-effects"
-                class="tool-content"
-            >
-                <div class="tool-heading">
-                    <strong>Sound Settings</strong>
+    <div
+        ref="playerScene"
+        class="player-scene"
+        :class="{ expanded: showAudioTools, 'mobile-expanded': mobileExpanded }"
+        @pointerdown.capture="holdPlayerPose"
+    >
+        <div class="player-float">
+            <div ref="playerSolid" class="player-solid">
+                <div class="player-face player-face--left" aria-hidden="true"></div>
+                <div class="player-face player-face--right" aria-hidden="true"></div>
+                <div class="player-face player-face--top" aria-hidden="true"></div>
+                <div class="player-face player-face--bottom" aria-hidden="true"></div>
+                <div class="player-face player-face--back" aria-hidden="true"></div>
+                <aside class="audio-player" :class="{ 'mobile-expanded': mobileExpanded }" aria-label="Audio player">
+                    <audio
+                        ref="audioRef"
+                        crossorigin="anonymous"
+                        preload="metadata"
+                        @loadedmetadata="onMetadata"
+                        @timeupdate="onTime"
+                        @ended="onEnded"
+                        @play="onAudioPlay"
+                        @pause="onAudioPause"
+                        @error="onAudioError"
+                    ></audio>
+                    <div class="mobile-mini-player">
+                        <button
+                            type="button"
+                            class="mini-play"
+                            :aria-label="playing ? 'Pause' : 'Play'"
+                            :disabled="!currentTrack"
+                            @click="toggle"
+                        >{{ playing ? 'Ⅱ' : '▶' }}</button>
+                        <button
+                            type="button"
+                            class="mini-track"
+                            :aria-expanded="mobileExpanded"
+                            @click="toggleMobilePlayer"
+                        >{{ currentTrack?.name || 'Select a release' }}</button>
+                        <button
+                            type="button"
+                            class="mini-expand"
+                            :aria-label="mobileExpanded ? 'Collapse player' : 'Expand player'"
+                            :aria-expanded="mobileExpanded"
+                            @click="toggleMobilePlayer"
+                        >{{ mobileExpanded ? '⌄' : '⌃' }}</button>
+                    </div>
                     <button
+                        v-if="mobileExpanded"
                         type="button"
-                        class="heading-action"
-                        @click="resetEffects"
+                        class="mobile-collapse-button"
+                        aria-label="Collapse player"
+                        @click="toggleMobilePlayer"
                     >
-                        Reset
+                        ⌄
                     </button>
-                </div>
-                <div class="player-effects">
-                    <label>
-                        <span class="control-heading">
-                            <span>Bass</span>
-                            <output>{{ bass }} dB</output>
-                        </span>
-                        <input
-                            v-model.number="bass"
-                            type="range"
-                            min="-12"
-                            max="12"
-                            :style="rangeStyle(bass, -12, 12)"
-                            @input="updateEffects"
-                        />
-                    </label>
-                    <label>
-                        <span class="control-heading">
-                            <span>Treble</span>
-                            <output>{{ treble }} dB</output>
-                        </span>
-                        <input
-                            v-model.number="treble"
-                            type="range"
-                            min="-12"
-                            max="12"
-                            :style="rangeStyle(treble, -12, 12)"
-                            @input="updateEffects"
-                        />
-                    </label>
-                    <label>
-                        <span class="control-heading">
-                            <span>Pan</span>
-                            <output>
-                                {{
-                                    pan < 0
-                                        ? `L ${-pan}`
-                                        : pan > 0
-                                            ? `R ${pan}`
-                                            : 'Center'
-                                }}
-                            </output>
-                        </span>
-                        <input
-                            v-model.number="pan"
-                            type="range"
-                            min="-100"
-                            max="100"
-                            :style="rangeStyle(pan, -100, 100)"
-                            @input="updateEffects"
-                        />
-                    </label>
-                </div>
-                <div class="vinyl-section">
-                    <div class="vinyl-header">
-                        <strong>Speed / Pitch</strong>
-                        <span class="vinyl-mode">
-                            {{ vinylMode ? 'VINYL' : 'INDEPENDENT' }}
-                        </span>
-                    </div>
-                    <div class="mode-switch">
-                        <button
-                            type="button"
-                            :class="{ active: !vinylMode }"
-                            :aria-pressed="!vinylMode"
-                            @click="setVinylMode(false)"
-                        >
-                            Independent
-                        </button>
-                        <button
-                            type="button"
-                            :class="{ active: vinylMode }"
-                            :aria-pressed="vinylMode"
-                            @click="setVinylMode(true)"
-                        >
-                            Vinyl
-                        </button>
-                    </div>
-                    <label class="speed-control">
-                        <span class="speed-heading">
-                            <span>Playback speed</span>
-                            <output>{{ playbackRate.toFixed(2) }}×</output>
-                        </span>
-                        <input
-                            v-model.number="speed"
-                            type="range"
-                            min="50"
-                            max="150"
-                            step="1"
-                            aria-label="Playback speed"
-                            :style="rangeStyle(speed, 50, 150)"
-                            @input="updateEffects"
-                        />
-                    </label>
-                    <div class="speed-markers">
-                        <span>0.50×</span>
-                        <span>1.00×</span>
-                        <span>1.50×</span>
-                    </div>
-                    <div class="pitch-readout">
-                        <div>
-                            <span>PITCH</span>
-                            <strong>{{ pitchLabel }}</strong>
+
+                    <div class="player-line">
+                        <div class="current-track">
+                            <router-link
+                                v-if="currentTrack?.releaseSlug"
+                                :to="`/releases/${currentTrack.releaseSlug}`"
+                            >
+                                <strong>{{ currentTrack?.name || 'Select a release' }}</strong>
+                                <span>{{ currentTrack?.artist || '' }}</span>
+                            </router-link>
+                            <template v-else>
+                                <strong>{{ currentTrack?.name || 'Select a release' }}</strong>
+                                <span>{{ currentTrack?.artist || '' }}</span>
+                            </template>
                         </div>
-                        <div>
-                            <span>BPM</span>
-                            <strong>{{ bpmLabel }}</strong>
+                        <div class="transport">
+                            <button
+                                type="button"
+                                aria-label="Previous track"
+                                :disabled="!currentTrack"
+                                @click="previous"
+                            >←</button>
+                            <button
+                                type="button"
+                                :aria-label="playing ? 'Pause' : 'Play'"
+                                :disabled="!currentTrack"
+                                @click="toggle"
+                            >{{ playing ? 'Ⅱ' : '▶' }}</button>
+                            <button
+                                type="button"
+                                aria-label="Next track"
+                                :disabled="!currentTrack"
+                                @click="next"
+                            >→</button>
+                            <button
+                                type="button"
+                                class="shuffle-button"
+                                :class="{ active: radioMode }"
+                                :aria-pressed="radioMode"
+                                :disabled="shuffleLoading"
+                                :title="radioMode ? 'Restart shuffle' : 'Shuffle tracks from 2018 onward'"
+                                aria-label="Shuffle tracks from 2018 onward"
+                                @click="startShuffle"
+                            >⤨</button>
                         </div>
                     </div>
-                    <p class="vinyl-description">
-                        {{
-                            vinylMode
-                                ? 'Speed and pitch move together, like a turntable.'
-                                : 'Pitch correction is available for normal playback when supported. Reverse and Ping-Pong use vinyl-style speed.'
-                        }}
+                    <p
+                        v-if="shuffleLoading"
+                        class="shuffle-status"
+                        role="status"
+                    >
+                        Loading shuffle…
                     </p>
-                </div>
-            </div>
-            <div
-                v-show="activeTool === 'stems'"
-                id="player-stems"
-                class="tool-content"
-            >
-                <div class="tool-heading">
-                    <strong>Stem Separation</strong>
-                </div>
-                <p class="tool-description">
-                    Separate individual elements of the current track.
-                </p>
-                <StemSeparator
-                    v-if="currentTrack?.url"
-                    :key="currentTrack.url"
-                    :source-url="currentTrack.url"
-                    :track-name="currentTrack.name || 'track'"
-                    :speed="speed"
-                    :vinyl-mode="vinylMode"
-                    @send-to-looper="onSendStemToLooper"
-                />
-                <p v-else class="tool-empty">
-                    Select a track to use Stem Separation.
-                </p>
-            </div>
-            <div
-                v-show="activeTool === 'looper'"
-                id="player-looper"
-                class="tool-content looper-content"
-            >
-                <TheLooper
-                    ref="looperRef"
-                    :audio-element="audioRef"
-                    :source-url="currentTrack?.url || ''"
-                    :stem-source-url="selectedLoopStem?.url || ''"
-                    :stem-name="selectedLoopStem?.name || ''"
-                    :track-name="currentTrack?.name || 'track'"
-                    @clear-stem="selectedLoopStem = null"
-                    :duration="duration"
-                    :current-time="currentTime"
-                    :audio-context="audioContext"
-                    :connect-loop-source="connectLoopSource"
-                    :playback-rate="playbackRate"
-                    :original-bpm="originalBpm"
-                    :dual-filters="dualFilters"
-                    :echo="echo"
-                    :echo-time="echoTime"
-                    :echo-feedback="echoFeedback"
-                    :effect-settings="effectSettings"
-                    @update:dual-filters="setDualFilters"
-                    @update:echo="setEcho"
-                    @update:echo-time="setEchoTime"
-                    @update:echo-feedback="setEchoFeedback"
-                    @loop-change="onLoopChange"
-                    @loop-playing="onLoopPlaying"
-                    @loop-time="onLoopTime"
-                />
-            </div>
-            <div
-                v-show="activeTool === 'recorder'"
-                id="player-recorder"
-                class="tool-content recorder-content"
-            >
-                <ThePerformanceRecorder
-                    :audio-context="audioContext"
-                    :recording-stream="recordingStream"
-                    :track-name="currentTrack?.name || 'performance'"
-                    :bpm="originalBpm ? originalBpm * playbackRate : null"
-                />
+                    <p
+                        v-if="shuffleError"
+                        class="player-error"
+                        role="status"
+                    >
+                        {{ shuffleError }}
+                    </p>
+                    <div class="seek-line">
+                        <span>{{ formatTime(currentTime) }}</span>
+                        <input
+                            type="range"
+                            min="0"
+                            max="1000"
+                            :value="progress"
+                            :disabled="!duration"
+                            :style="rangeStyle(progress, 0, 1000)"
+                            aria-label="Track position"
+                            @input="seek"
+                        />
+                        <span>{{ formatTime(duration) }}</span>
+                    </div>
+                    <div class="tools-bar">
+                        <button
+                            type="button"
+                            class="tools-toggle"
+                            :aria-expanded="showAudioTools"
+                            aria-controls="audio-tools-panel"
+                            @click="toggleAudioTools"
+                        >
+                            <span class="tools-icon">☷</span>
+                            <span>Audio Tools</span>
+                            <span class="tools-chevron">
+                                {{ showAudioTools ? '⌃' : '⌄' }}
+                            </span>
+                        </button>
+                        <label for="player-volume" class="volume-label">
+                            <span>Volume</span>
+                            <input
+                                id="player-volume"
+                                v-model.number="volume"
+                                type="range"
+                                min="0"
+                                max="100"
+                                :style="rangeStyle(volume, 0, 100)"
+                                @input="updateVolume"
+                            />
+                        </label>
+                    </div>
+                    <div
+                        v-show="showAudioTools"
+                        id="audio-tools-panel"
+                        class="audio-tools-panel"
+                    >
+                        <div class="tools-panel-heading">
+                            <span>AUDIO TOOLS</span>
+                            <button type="button" @click="toggleAudioTools">CLOSE AUDIO TOOLS ×</button>
+                        </div>
+                        <div
+                            class="tool-tabs"
+                            role="group"
+                            aria-label="Audio tools"
+                        >
+                            <button
+                                type="button"
+                                class="tool-tab"
+                                :class="{ active: activeTool === 'sound' }"
+                                :aria-pressed="activeTool === 'sound'"
+                                aria-controls="player-effects"
+                                @click="toggleTool('sound')"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <line x1="4" y1="7" x2="20" y2="7" />
+                                    <line x1="4" y1="17" x2="20" y2="17" />
+                                    <circle cx="9" cy="7" r="2.5" fill="currentColor" stroke="none" />
+                                    <circle cx="16" cy="17" r="2.5" fill="currentColor" stroke="none" />
+                                </svg>
+                                <span>Sound</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="tool-tab"
+                                :class="{ active: activeTool === 'stems' }"
+                                :aria-pressed="activeTool === 'stems'"
+                                aria-controls="player-stems"
+                                @click="toggleTool('stems')"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    aria-hidden="true"
+                                >
+                                    <line x1="4" y1="10" x2="4" y2="14" />
+                                    <line x1="8" y1="5" x2="8" y2="19" />
+                                    <line x1="12" y1="2" x2="12" y2="22" />
+                                    <line x1="16" y1="6" x2="16" y2="18" />
+                                    <line x1="20" y1="9" x2="20" y2="15" />
+                                </svg>
+                                <span>Stems</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="tool-tab"
+                                :class="{ active: activeTool === 'looper' }"
+                                :aria-pressed="activeTool === 'looper'"
+                                aria-controls="player-looper"
+                                @click="toggleTool('looper')"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M17 2l4 4-4 4" />
+                                    <path d="M3 11V9a3 3 0 0 1 3-3h15" />
+                                    <path d="M7 22l-4-4 4-4" />
+                                    <path d="M21 13v2a3 3 0 0 1-3 3H3" />
+                                </svg>
+                                <span>Looper</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="tool-tab"
+                                :class="{ active: activeTool === 'recorder' }"
+                                :aria-pressed="activeTool === 'recorder'"
+                                aria-controls="player-recorder"
+                                @click="toggleTool('recorder')"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="7" />
+                                    <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+                                </svg>
+                                <span>Record</span>
+                            </button>
+                        </div>
+                        <div
+                            v-show="activeTool === 'sound'"
+                            id="player-effects"
+                            class="tool-content"
+                        >
+                            <div class="tool-heading">
+                                <strong>Sound Settings</strong>
+                                <button
+                                    type="button"
+                                    class="heading-action"
+                                    @click="resetEffects"
+                                >
+                                    Reset
+                                </button>
+                            </div>
+                            <div class="player-effects">
+                                <label>
+                                    <span class="control-heading">
+                                        <span>Bass</span>
+                                        <output>{{ bass }} dB</output>
+                                    </span>
+                                    <input
+                                        v-model.number="bass"
+                                        type="range"
+                                        min="-12"
+                                        max="12"
+                                        :style="rangeStyle(bass, -12, 12)"
+                                        @input="updateEffects"
+                                    />
+                                </label>
+                                <label>
+                                    <span class="control-heading">
+                                        <span>Treble</span>
+                                        <output>{{ treble }} dB</output>
+                                    </span>
+                                    <input
+                                        v-model.number="treble"
+                                        type="range"
+                                        min="-12"
+                                        max="12"
+                                        :style="rangeStyle(treble, -12, 12)"
+                                        @input="updateEffects"
+                                    />
+                                </label>
+                                <label>
+                                    <span class="control-heading">
+                                        <span>Pan</span>
+                                        <output>
+                                            {{
+                                                pan < 0
+                                                    ? `L ${-pan}`
+                                                    : pan > 0
+                                                        ? `R ${pan}`
+                                                        : 'Center'
+                                            }}
+                                        </output>
+                                    </span>
+                                    <input
+                                        v-model.number="pan"
+                                        type="range"
+                                        min="-100"
+                                        max="100"
+                                        :style="rangeStyle(pan, -100, 100)"
+                                        @input="updateEffects"
+                                    />
+                                </label>
+                            </div>
+                            <div class="vinyl-section">
+                                <div class="vinyl-header">
+                                    <strong>Speed / Pitch</strong>
+                                    <span class="vinyl-mode">
+                                        {{ vinylMode ? 'VINYL' : 'INDEPENDENT' }}
+                                    </span>
+                                </div>
+                                <div class="mode-switch">
+                                    <button
+                                        type="button"
+                                        :class="{ active: !vinylMode }"
+                                        :aria-pressed="!vinylMode"
+                                        @click="setVinylMode(false)"
+                                    >
+                                        Independent
+                                    </button>
+                                    <button
+                                        type="button"
+                                        :class="{ active: vinylMode }"
+                                        :aria-pressed="vinylMode"
+                                        @click="setVinylMode(true)"
+                                    >
+                                        Vinyl
+                                    </button>
+                                </div>
+                                <label class="speed-control">
+                                    <span class="speed-heading">
+                                        <span>Playback speed</span>
+                                        <output>{{ playbackRate.toFixed(2) }}×</output>
+                                    </span>
+                                    <input
+                                        v-model.number="speed"
+                                        type="range"
+                                        min="50"
+                                        max="150"
+                                        step="1"
+                                        aria-label="Playback speed"
+                                        :style="rangeStyle(speed, 50, 150)"
+                                        @input="updateEffects"
+                                    />
+                                </label>
+                                <div class="speed-markers">
+                                    <span>0.50×</span>
+                                    <span>1.00×</span>
+                                    <span>1.50×</span>
+                                </div>
+                                <div class="pitch-readout">
+                                    <div>
+                                        <span>PITCH</span>
+                                        <strong>{{ pitchLabel }}</strong>
+                                    </div>
+                                    <div>
+                                        <span>BPM</span>
+                                        <strong>{{ bpmLabel }}</strong>
+                                    </div>
+                                </div>
+                                <p class="vinyl-description">
+                                    {{
+                                        vinylMode
+                                            ? 'Speed and pitch move together, like a turntable.'
+                                            : 'Pitch correction is available for normal playback when supported. Reverse and Ping-Pong use vinyl-style speed.'
+                                    }}
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            v-show="activeTool === 'stems'"
+                            id="player-stems"
+                            class="tool-content"
+                        >
+                            <div class="tool-heading">
+                                <strong>Stem Separation</strong>
+                            </div>
+                            <p class="tool-description">
+                                Separate individual elements of the current track.
+                            </p>
+                            <StemSeparator
+                                v-if="currentTrack?.url"
+                                :key="currentTrack.url"
+                                :source-url="currentTrack.url"
+                                :track-name="currentTrack.name || 'track'"
+                                :speed="speed"
+                                :vinyl-mode="vinylMode"
+                                @send-to-looper="onSendStemToLooper"
+                            />
+                            <p v-else class="tool-empty">
+                                Select a track to use Stem Separation.
+                            </p>
+                        </div>
+                        <div
+                            v-show="activeTool === 'looper'"
+                            id="player-looper"
+                            class="tool-content looper-content"
+                        >
+                            <TheLooper
+                                ref="looperRef"
+                                :audio-element="audioRef"
+                                :source-url="currentTrack?.url || ''"
+                                :stem-source-url="selectedLoopStem?.url || ''"
+                                :stem-name="selectedLoopStem?.name || ''"
+                                :track-name="currentTrack?.name || 'track'"
+                                @clear-stem="selectedLoopStem = null"
+                                :duration="duration"
+                                :current-time="currentTime"
+                                :audio-context="audioContext"
+                                :connect-loop-source="connectLoopSource"
+                                :playback-rate="playbackRate"
+                                :original-bpm="originalBpm"
+                                :dual-filters="dualFilters"
+                                :echo="echo"
+                                :echo-time="echoTime"
+                                :echo-feedback="echoFeedback"
+                                :effect-settings="effectSettings"
+                                @update:dual-filters="setDualFilters"
+                                @update:echo="setEcho"
+                                @update:echo-time="setEchoTime"
+                                @update:echo-feedback="setEchoFeedback"
+                                @loop-change="onLoopChange"
+                                @loop-playing="onLoopPlaying"
+                                @loop-time="onLoopTime"
+                            />
+                        </div>
+                        <div
+                            v-show="activeTool === 'recorder'"
+                            id="player-recorder"
+                            class="tool-content recorder-content"
+                        >
+                            <ThePerformanceRecorder
+                                :audio-context="audioContext"
+                                :recording-stream="recordingStream"
+                                :track-name="currentTrack?.name || 'performance'"
+                                :bpm="originalBpm ? originalBpm * playbackRate : null"
+                            />
+                        </div>
+                    </div>
+                    <p
+                        v-if="audioError"
+                        class="player-error"
+                        role="status"
+                    >
+                        {{ audioError }}
+                    </p>
+                </aside>
             </div>
         </div>
-        <p
-            v-if="audioError"
-            class="player-error"
-            role="status"
-        >
-            {{ audioError }}
-        </p>
-    </aside>
+    </div>
 </template>
 <script>
 import {
@@ -477,6 +493,123 @@ export default {
         ThePerformanceRecorder,
     },
     setup() {
+        const playerScene = ref(null);
+        const playerSolid = ref(null);
+        const trackPointer = window.matchMedia(
+            '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+        );
+        const trackTouch = window.matchMedia(
+            '(max-width: 768px) and (prefers-reduced-motion: no-preference)'
+        );
+        let pointerFrame = null;
+        let pointerX = 0;
+        let pointerY = 0;
+        let heldPointer = null;
+        let navigationObserver;
+
+        function updatePlayerTilt(event) {
+            if (
+                !trackPointer.matches ||
+                event.pointerType !== 'mouse' ||
+                heldPointer !== null ||
+                playerScene.value.matches(':hover, :has(:focus-visible)')
+            ) {
+                return;
+            }
+            movePlayerToward(event);
+        }
+
+        function updatePlayerTouch(event) {
+            if (
+                !trackTouch.matches ||
+                event.touches.length !== 1 ||
+                heldPointer !== null ||
+                playerScene.value.contains(event.target)
+            ) {
+                return;
+            }
+            movePlayerToward(event.touches[0]);
+        }
+
+        function movePlayerToward({ clientX, clientY }) {
+            pointerX = Math.max(-1, Math.min(1, clientX / window.innerWidth * 2 - 1));
+            pointerY = Math.max(-1, Math.min(1, clientY / window.innerHeight * 2 - 1));
+            if (pointerFrame === null) {
+                pointerFrame = requestAnimationFrame(() => {
+                    pointerFrame = null;
+                    const style = playerScene.value.style;
+                    style.setProperty('--pointer-x', pointerX);
+                    style.setProperty('--pointer-y', pointerY);
+                });
+            }
+        }
+
+        function resetPlayerTilt() {
+            if (pointerFrame !== null) {
+                cancelAnimationFrame(pointerFrame);
+                pointerFrame = null;
+            }
+            playerScene.value?.style.removeProperty('--pointer-x');
+            playerScene.value?.style.removeProperty('--pointer-y');
+        }
+
+        function holdPlayerPose(event) {
+            if (heldPointer !== null) {
+                return;
+            }
+            heldPointer = event.pointerId;
+            const solid = playerSolid.value;
+            solid.style.setProperty('--held-transform', getComputedStyle(solid).transform);
+            playerScene.value.classList.add('is-held');
+        }
+
+        function releasePlayerPose(event) {
+            if (heldPointer === null || (event.pointerId !== heldPointer && event.type !== 'blur')) {
+                return;
+            }
+            heldPointer = null;
+            playerScene.value.classList.remove('is-held');
+            playerSolid.value.style.removeProperty('--held-transform');
+        }
+
+        onMounted(() => {
+            window.addEventListener('pointermove', updatePlayerTilt, { passive: true });
+            window.addEventListener('touchstart', updatePlayerTouch, { passive: true });
+            window.addEventListener('touchmove', updatePlayerTouch, { passive: true });
+            document.documentElement.addEventListener('pointerleave', resetPlayerTilt);
+            window.addEventListener('pointerup', releasePlayerPose, true);
+            window.addEventListener('pointercancel', releasePlayerPose, true);
+            window.addEventListener('blur', releasePlayerPose);
+            trackPointer.addEventListener('change', resetPlayerTilt);
+            trackTouch.addEventListener('change', resetPlayerTilt);
+
+            const navigation = document.querySelector('.spatial-nav');
+            if (navigation) {
+                navigationObserver = new ResizeObserver(() => {
+                    const right = parseFloat(getComputedStyle(navigation).right);
+                    playerScene.value.style.setProperty(
+                        '--navigation-clearance',
+                        navigation.offsetWidth + right + 'px'
+                    );
+                });
+                navigationObserver.observe(navigation);
+            }
+        });
+
+        onBeforeUnmount(() => {
+            navigationObserver?.disconnect();
+            resetPlayerTilt();
+            window.removeEventListener('pointermove', updatePlayerTilt);
+            window.removeEventListener('touchstart', updatePlayerTouch);
+            window.removeEventListener('touchmove', updatePlayerTouch);
+            document.documentElement.removeEventListener('pointerleave', resetPlayerTilt);
+            window.removeEventListener('pointerup', releasePlayerPose, true);
+            window.removeEventListener('pointercancel', releasePlayerPose, true);
+            window.removeEventListener('blur', releasePlayerPose);
+            trackPointer.removeEventListener('change', resetPlayerTilt);
+            trackTouch.removeEventListener('change', resetPlayerTilt);
+        });
+
         const store = useStore();
         const currentTrack = computed(() => {
             return store.getters.currentTrack;
@@ -1010,6 +1143,9 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
             audioContext.value?.close().catch(() => {});
         });
         return {
+            playerScene,
+            playerSolid,
+            holdPlayerPose,
             currentTrack,
             radioMode,
             shuffleLoading,
@@ -1078,14 +1214,163 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 };
 </script>
 <style scoped>
-.audio-player {
+.player-scene {
+    --depth: 32px;
+    --half-depth: calc(var(--depth) / 2);
+    --perspective: 950px;
+    --tilt-x: 12deg;
+    --tilt-y: 16deg;
+    --tilt-z: -1.5deg;
+    --expanded-tilt-z: -0.5deg;
+    --rest-x: 4deg;
+    --rest-y: 5deg;
+    --cursor-x: 3deg;
+    --cursor-y: 3deg;
+    --cursor-travel-x: 16px;
+    --cursor-travel-y: 10px;
+    --float-down: 3px;
+    --float-up: 22px;
+    --float-roll: 0.6deg;
+    --float-duration: 6.5s;
+    --pivot: left bottom;
     position: fixed;
     z-index: 40;
-    left: 4vh;
-    bottom: 4vh;
+    left: calc(4vh + 12px);
+    bottom: calc(4vh + 10px);
     width: min(350px, calc(100vw - 8vh));
-    box-sizing: border-box;
     transition: width 180ms ease;
+    perspective: var(--perspective);
+    perspective-origin: var(--pivot);
+    pointer-events: none;
+}
+.player-scene.expanded {
+    --tilt-z: var(--expanded-tilt-z);
+    width: min(50vw, 960px);
+}
+.player-scene::before {
+    content: '';
+    position: absolute;
+    left: 4%;
+    bottom: -4px;
+    width: 92%;
+    height: 16px;
+    border-radius: 50%;
+    background: #000;
+    filter: blur(12px);
+    animation: player-shadow var(--float-duration) ease-in-out infinite;
+}
+@keyframes player-shadow {
+    0%, 100% {
+        transform: scale(0.94, 0.82);
+        opacity: 0.75;
+    }
+    50% {
+        transform: scale(1.06, 1.1);
+        opacity: 0.35;
+    }
+}
+.player-float,
+.player-solid {
+    transform-style: preserve-3d;
+    transform-origin: var(--pivot);
+}
+.player-float {
+    animation: player-float var(--float-duration) ease-in-out infinite;
+}
+@keyframes player-float {
+    0%, 100% {
+        transform: translateY(var(--float-down)) rotateZ(calc(-1 * var(--float-roll)));
+    }
+    50% {
+        transform: translateY(calc(-1 * var(--float-up))) rotateZ(var(--float-roll));
+    }
+}
+.player-solid {
+    --angle-x: calc(var(--tilt-x) + var(--pointer-y, 0) * var(--cursor-x));
+    --angle-y: calc(var(--tilt-y) + var(--pointer-x, 0) * var(--cursor-y));
+    --angle-z: var(--tilt-z);
+    position: relative;
+    transform:
+        translate(
+            calc(var(--pointer-x, 0) * var(--cursor-travel-x)),
+            calc(var(--pointer-y, 0) * var(--cursor-travel-y))
+        )
+        rotateZ(var(--angle-z)) rotateX(var(--angle-x)) rotateY(var(--angle-y));
+    transition: transform 380ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+    .player-scene:hover .player-solid {
+        --angle-x: var(--rest-x);
+        --angle-y: var(--rest-y);
+        --angle-z: 0deg;
+    }
+
+    .player-scene:hover::before,
+    .player-scene:hover .player-float {
+        animation-play-state: paused;
+    }
+}
+.player-scene:has(:focus-visible) .player-solid {
+    --angle-x: var(--rest-x);
+    --angle-y: var(--rest-y);
+    --angle-z: 0deg;
+}
+.player-scene:has(:focus-visible)::before,
+.player-scene:has(:focus-visible) .player-float,
+.player-scene.is-held::before,
+.player-scene.is-held .player-float {
+    animation-play-state: paused;
+}
+.player-scene.is-held .player-solid {
+    transform: var(--held-transform);
+    transition: none;
+}
+.player-face {
+    position: absolute;
+    border: 1px solid #444;
+    backface-visibility: hidden;
+}
+.player-face--left,
+.player-face--right {
+    top: 0;
+    width: var(--depth);
+    height: 100%;
+}
+.player-face--left {
+    left: calc(-1 * var(--half-depth));
+    background: #252525;
+    transform: translateZ(calc(-1 * var(--half-depth))) rotateY(-90deg);
+}
+.player-face--right {
+    right: calc(-1 * var(--half-depth));
+    background: #171717;
+    transform: translateZ(calc(-1 * var(--half-depth))) rotateY(90deg);
+}
+.player-face--top,
+.player-face--bottom {
+    left: 0;
+    width: 100%;
+    height: var(--depth);
+}
+.player-face--top {
+    top: calc(-1 * var(--half-depth));
+    background: #303030;
+    transform: translateZ(calc(-1 * var(--half-depth))) rotateX(90deg);
+}
+.player-face--bottom {
+    bottom: calc(-1 * var(--half-depth));
+    background: #1d1d1d;
+    transform: translateZ(calc(-1 * var(--half-depth))) rotateX(-90deg);
+}
+.player-face--back {
+    inset: 0;
+    background: #111;
+    transform: translateZ(calc(-1 * var(--depth))) rotateY(180deg);
+}
+.audio-player {
+    position: relative;
+    pointer-events: auto;
+    box-sizing: border-box;
     overflow-x: hidden;
     max-height: 90dvh;
     overflow-y: auto;
@@ -1096,9 +1381,6 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     padding: 20px;
     scrollbar-width: thin;
     scrollbar-color: #555 #000;
-}
-.audio-player.expanded {
-    width: min(50vw, 960px);
 }
 .audio-player input[type='range'] {
     appearance: none;
@@ -1581,13 +1863,6 @@ input:focus-visible {
     outline-offset: 4px;
 }
 @media (max-width: 768px) {
-    .audio-player {
-        left: 20px;
-        bottom: 20px;
-        width: min(340px, calc(100vw - 165px));
-        max-height: 75dvh;
-        padding: 13px;
-    }
     .current-track {
         font-size: 14px;
     }
@@ -1620,12 +1895,6 @@ input:focus-visible {
     }
 }
 @media (max-width: 420px) {
-    .audio-player {
-        left: 12px;
-        bottom: 14px;
-        width: calc(100vw - 150px);
-        padding: 11px;
-    }
     .transport {
         gap: 5px;
     }
@@ -1670,8 +1939,14 @@ input:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
     .mode-switch button,
-    .tool-tab {
+    .tool-tab,
+    .player-scene,
+    .player-solid {
         transition: none;
+    }
+    .player-scene::before,
+    .player-float {
+        animation: none;
     }
 }
 
@@ -1680,18 +1955,49 @@ input:focus-visible {
 }
 
 @media (max-width: 768px) {
-    .audio-player,
-    .audio-player.expanded {
-        left: 10px;
-        bottom: max(12px, env(safe-area-inset-bottom));
+    .player-scene,
+    .player-scene.expanded {
+        --depth: 24px;
+        --perspective: 520px;
+        --tilt-x: 14deg;
+        --tilt-y: -18deg;
+        --tilt-z: 0deg;
+        --rest-x: 2deg;
+        --rest-y: -3deg;
+        --cursor-x: 2deg;
+        --cursor-y: 2deg;
+        --cursor-travel-x: 8px;
+        --cursor-travel-y: 4px;
+        --float-down: 2px;
+        --float-up: 7px;
+        --float-roll: 0deg;
+        --float-duration: 5.5s;
+        --pivot: left bottom;
+        --mobile-left: max(12px, env(safe-area-inset-left));
+        --mobile-bottom: max(20px, env(safe-area-inset-bottom));
+        left: var(--mobile-left);
+        bottom: var(--mobile-bottom);
         width: 145px;
+    }
+
+    .player-scene.mobile-expanded {
+        --tilt-x: 4deg;
+        --tilt-y: -4deg;
+        --tilt-z: 0deg;
+        --rest-y: -3deg;
+        --cursor-travel-x: 1px;
+        --perspective: 800px;
+        /* Leave room for the projected right edge next to the navigation. */
+        width: min(332px, calc(100vw - var(--mobile-left) - var(--navigation-clearance, 104px) - 46px));
+    }
+
+    .audio-player {
         padding: 4px;
-        max-height: 80dvh;
+        max-height: min(80dvh, calc(100dvh - var(--mobile-bottom) - 16px));
     }
 
     .audio-player.mobile-expanded {
-        width: min(420px, calc(100vw - 20px));
-        padding: 10px;
+        padding: 4px 10px 10px;
     }
 
     .mobile-mini-player {
@@ -1775,7 +2081,7 @@ input:focus-visible {
         display: block;
         width: 28px;
         min-height: 24px;
-        margin: 0 0 4px auto;
+        margin: 0 0 0 auto;
         text-align: center;
         font-size: 13px;
         color: #fff;

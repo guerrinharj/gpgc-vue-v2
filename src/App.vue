@@ -28,11 +28,12 @@ export default {
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #app { margin: 0; width: 100%; min-height: 100%; background: #000; color: #fff; }
-html { font-family: 'Helvetica Neue', Helvetica, sans-serif; letter-spacing: -2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html { font-family: 'Times New Roman', Times, serif; font-style: italic; letter-spacing: -2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body { margin: 0; }
 #app.spatial-app { height: 100dvh; overflow: hidden; position: relative; }
 #app.admin-app { min-height: 100dvh; padding: 84px 4vw 170px; }
-button { all: unset; cursor: pointer; font-family: inherit; }
+button { all: unset; cursor: pointer; }
+button, input, textarea, select { font-family: inherit; font-style: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 1px solid #fff; outline-offset: 5px; }
 a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin-top: 0; }

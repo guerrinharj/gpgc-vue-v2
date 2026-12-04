@@ -157,7 +157,6 @@ export default {
 }
 
 .year {
-    font-style: normal;
     margin-left: 0.5rem;
     padding-top: 9px;
     font-size: 1.1rem;
