@@ -10,15 +10,34 @@
             >
                 <div class="spatial-staff">
                     <div class="spatial-staff-lines" aria-hidden="true"></div>
-                    <span class="spatial-clef" aria-hidden="true">𝄞</span>
+                    <span class="spatial-clef" aria-hidden="true">𝄞<span>8</span></span>
+                    <div class="spatial-key-signature" aria-hidden="true">
+                        <span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span>
+                    </div>
 
                     <div class="spatial-notes" aria-hidden="true">
                         <span
                             v-for="note in staffNotes"
                             :key="note.index"
                             class="spatial-note"
+                            :class="{ 'spatial-note-stem-down': note.stemDown }"
                             :style="note.style"
-                        ></span>
+                        >
+                            <span
+                                v-for="head in note.heads"
+                                :key="head.id"
+                                class="spatial-note-head"
+                                :style="{ top: head.offset + 'px' }"
+                                :title="head.pitch"
+                            >
+                                <span
+                                    v-if="head.ledger !== undefined"
+                                    class="spatial-note-ledger"
+                                    :style="{ top: 3 + head.ledger + 'px' }"
+                                ></span>
+                                <span v-if="head.natural" class="spatial-note-natural">♮</span>
+                            </span>
+                        </span>
                     </div>
 
                     <input
@@ -46,6 +65,16 @@
                 class="spatial-arrows"
                 aria-label="Navigate catalog"
             >
+                <button
+                    v-if="records.length && section !== 'about'"
+                    class="spatial-sound"
+                    type="button"
+                    aria-label="Score audio"
+                    :aria-pressed="soundEnabled"
+                    :disabled="!audioSupported"
+                    @click="toggleSound"
+                >{{ soundLoading ? 'Loading sound…' : soundEnabled ? 'Sound on' : 'Sound off' }}</button>
+
                 <button
                     type="button"
                     aria-label="Newer entry"
@@ -174,6 +203,10 @@ import {
 
 import EntryModal from '@/components/EntryModal.vue';
 import AskGPGC from '@/components/AskGPGC.vue';
+import { createStaffAudio, STAFF_SAMPLES } from '@/utils/staff-audio';
+
+const STAFF_CHORDS = [[1, 3, 6], [2, 5, 7], [1, 2, 5, 6], [3, 6, 9]];
+const STAFF_NOTES_BY_ID = new Map(STAFF_SAMPLES.map(note => [note.id, note]));
 
 const ABOUT_PARAGRAPHS = [
     {
@@ -379,6 +412,14 @@ export default {
         let mouseDrag = null;
         const scrollPosition = ref(0);
         const staffPosition = ref(0);
+        const soundEnabled = ref(false);
+        const soundLoading = ref(false);
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const audioSupported = Boolean(AudioContextClass);
+        let staffAudioContext = null;
+        let staffAudioLoad = null;
+        let playStaffNotes = null;
+        let lastPlayedIndex = -1;
 
         const sectionLabel = computed(() => {
             return SECTIONS[props.section]?.label || 'Releases';
@@ -395,24 +436,37 @@ export default {
             return Array.isArray(values) ? values : [];
         });
 
+        const staffSequence = computed(() => records.value.map(() => {
+            if (Math.random() < 0.25) {
+                return STAFF_CHORDS[Math.floor(Math.random() * STAFF_CHORDS.length)];
+            }
+
+            return [STAFF_SAMPLES[Math.floor(Math.random() * STAFF_SAMPLES.length)].id];
+        }));
+
         const staffNotes = computed(() => {
             const position = staffPosition.value;
             const first = Math.max(0, Math.floor(position) - 4);
-            const last = Math.min(records.value.length - 1, Math.ceil(position) + 2);
-            const pitches = [26, 20, 23, 17, 14, 20, 11, 17];
+            const last = Math.min(staffSequence.value.length - 1, Math.ceil(position) + 2);
             const notes = [];
 
             for (let index = first; index <= last; index += 1) {
                 const offset = index - position;
-                const x = 64 + offset * 19;
-                const visibility = clamp(Math.min(x, 111 - x) / 18, 0, 1);
+                const x = 58 + offset * 22;
+                const visibility = clamp(Math.min(x, 103 - x) / 20, 0, 1);
                 const glow = props.section === 'about' ? 0 : clamp(1 - Math.abs(offset) / 0.15, 0, 1);
+                const notesAtPosition = staffSequence.value[index].map(id => STAFF_NOTES_BY_ID.get(id));
+                const top = Math.min(...notesAtPosition.map(note => note.y));
+                const heads = notesAtPosition.map(note => ({ ...note, offset: note.y - top }));
 
                 notes.push({
                     index,
+                    heads,
+                    stemDown: top < 14,
                     style: {
                         left: x + 'px',
-                        top: pitches[index % pitches.length] + 'px',
+                        top: top + 'px',
+                        height: Math.max(...heads.map(head => head.offset)) + 'px',
                         opacity: visibility * (0.7 + glow * 0.3),
                         '--note-glow': glow,
                     },
@@ -421,6 +475,47 @@ export default {
 
             return notes;
         });
+
+        function stopStaffAudio() {
+            const context = staffAudioContext;
+            staffAudioContext = null;
+            staffAudioLoad?.abort();
+            staffAudioLoad = null;
+            playStaffNotes = null;
+            soundEnabled.value = false;
+            soundLoading.value = false;
+            if (context) context.close().catch(() => {});
+        }
+
+        async function toggleSound() {
+            if (staffAudioContext) {
+                stopStaffAudio();
+                return;
+            }
+
+            let context;
+            try {
+                context = new AudioContextClass();
+                staffAudioContext = context;
+                const load = new AbortController();
+                staffAudioLoad = load;
+                soundLoading.value = true;
+                await context.resume();
+                if (staffAudioContext !== context) return;
+
+                const play = await createStaffAudio(context, load.signal);
+                if (staffAudioContext !== context) return;
+                playStaffNotes = play;
+                staffAudioLoad = null;
+                lastPlayedIndex = -1;
+                soundLoading.value = false;
+                soundEnabled.value = true;
+            } catch (error) {
+                if (context && staffAudioContext !== context) return;
+                stopStaffAudio();
+                console.warn('Score audio:', error);
+            }
+        }
 
         const subtitle = entry => {
             if (props.section === 'releases') {
@@ -616,6 +711,7 @@ export default {
 
             lastFrame = time;
 
+            const previousPosition = current;
             current +=
                 (destination - current) *
                 Math.min(0.18, delta * 0.012);
@@ -627,6 +723,21 @@ export default {
             }
 
             staffPosition.value = motionReduced ? Math.round(current) : current;
+
+            if (playStaffNotes && props.section !== 'about') {
+                const nearest = Math.round(current);
+                const nearCenter = Math.abs(current - nearest) < 0.06;
+                const lastCrossed = current >= previousPosition ? Math.floor(current) : Math.ceil(current);
+                const crossed = (previousPosition < lastCrossed && current >= lastCrossed) ||
+                    (previousPosition > lastCrossed && current <= lastCrossed);
+                const index = nearCenter ? nearest : lastCrossed;
+                const sampleIds = staffSequence.value[index];
+
+                if (sampleIds && index !== lastPlayedIndex && (nearCenter || crossed)) {
+                    playStaffNotes(sampleIds);
+                    lastPlayedIndex = index;
+                }
+            }
 
             const width = scene.value.clientWidth;
             const height = scene.value.clientHeight;
@@ -862,6 +973,7 @@ export default {
             destination = 0;
             scrollPosition.value = 0;
             staffPosition.value = 0;
+            lastPlayedIndex = -1;
         }
 
         async function fetchSection() {
@@ -1085,6 +1197,7 @@ export default {
 
         onBeforeUnmount(() => {
             detailRequest += 1;
+            stopStaffAudio();
 
             cancelAnimationFrame(requestId);
 
@@ -1106,6 +1219,10 @@ export default {
             detailsLoading,
             scrollPosition,
             staffNotes,
+            audioSupported,
+            soundEnabled,
+            soundLoading,
+            toggleSound,
             onWheel,
             onTouchStart,
             onTouchMove,
@@ -1306,13 +1423,13 @@ export default {
 
 .spatial-staff {
     position: relative;
-    width: 148px;
-    height: 42px;
+    width: 176px;
+    height: 54px;
 }
 
 .spatial-staff-lines {
     position: absolute;
-    inset: 8px 0 auto;
+    inset: 14px 0 auto;
     height: 25px;
     background: repeating-linear-gradient(to bottom, #777 0 1px, transparent 1px 6px);
 }
@@ -1320,43 +1437,99 @@ export default {
 .spatial-clef {
     position: absolute;
     top: 2px;
-    left: 5px;
-    font: normal 31px / 38px 'Apple Symbols', 'Segoe UI Symbol', 'Noto Music', serif;
+    left: 6px;
+    font: normal 40px / 50px 'Apple Symbols', 'Segoe UI Symbol', 'Noto Music', serif;
     letter-spacing: 0;
 }
 
+.spatial-clef span {
+    position: absolute;
+    top: 43px;
+    left: 8px;
+    font: normal 8px / 8px 'Times New Roman', serif;
+}
+
+.spatial-key-signature {
+    position: absolute;
+    left: 37px;
+    inset-block: 0;
+    font: normal 16px / 16px 'Times New Roman', serif;
+    letter-spacing: 0;
+}
+
+.spatial-key-signature span {
+    position: absolute;
+}
+
+.spatial-key-signature span:nth-child(1) { top: 16px; left: 0; }
+.spatial-key-signature span:nth-child(2) { top: 7px; left: 6px; }
+.spatial-key-signature span:nth-child(3) { top: 19px; left: 12px; }
+.spatial-key-signature span:nth-child(4) { top: 10px; left: 18px; }
+.spatial-key-signature span:nth-child(5) { top: 22px; left: 24px; }
+.spatial-key-signature span:nth-child(6) { top: 13px; left: 30px; }
+
 .spatial-notes {
     position: absolute;
-    inset: 0 0 0 37px;
+    inset: 0 0 -2px 73px;
     overflow: hidden;
 }
 
 .spatial-note {
     position: absolute;
-    width: 9px;
-    height: 6px;
+    width: 10px;
     color: #fff;
     filter: drop-shadow(0 0 3px rgb(255 255 255 / var(--note-glow)));
 }
 
-.spatial-note::before,
+.spatial-note-head::after,
 .spatial-note::after {
     position: absolute;
     background: currentColor;
-    content: '';
 }
 
-.spatial-note::before {
+.spatial-note-head {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 7px;
+    transform: translateY(-50%);
+}
+
+.spatial-note-head::after {
     inset: 0;
     border-radius: 50%;
     transform: rotate(-22deg);
+    content: '';
+}
+
+.spatial-note-ledger {
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    height: 1px;
+    background: currentColor;
+}
+
+.spatial-note-natural {
+    position: absolute;
+    top: -4px;
+    right: 12px;
+    font: normal 14px / 14px 'Times New Roman', serif;
 }
 
 .spatial-note::after {
     right: 0;
-    bottom: 3px;
+    top: -10px;
+    bottom: 0;
     width: 1px;
-    height: 14px;
+    content: '';
+}
+
+.spatial-note-stem-down::after {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: -10px;
 }
 
 .spatial-scroll-range {
@@ -1387,8 +1560,8 @@ export default {
 
 .spatial-scroll-count {
     position: absolute;
-    top: 44px;
-    right: 48px;
+    top: 56px;
+    left: 0;
     font-size: 9px;
     line-height: 16px;
     letter-spacing: 0;
@@ -1399,7 +1572,7 @@ export default {
 
 .spatial-arrows {
     position: absolute;
-    top: calc(68px + env(safe-area-inset-top, 0px));
+    top: calc(80px + env(safe-area-inset-top, 0px));
     right: 20px;
     z-index: 13;
     display: flex;
@@ -1415,6 +1588,17 @@ export default {
     font-size: 14px;
     line-height: 1;
     letter-spacing: 0;
+}
+
+.spatial-arrows .spatial-sound {
+    width: auto;
+    min-width: 45px;
+    color: #aaa;
+    font-size: 11px;
+}
+
+.spatial-sound[aria-pressed="true"] {
+    color: #fff;
 }
 
 @media (width > 768px) {
