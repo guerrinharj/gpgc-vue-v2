@@ -2,6 +2,48 @@
     <main class="spatial-page" :aria-label="sectionLabel">
         <AskGPGC />
 
+        <div class="spatial-controls">
+            <div
+                v-if="records.length > 1"
+                class="spatial-scrollbar"
+                aria-label="Catalog position"
+            >
+                <input
+                    class="spatial-scroll-range"
+                    type="range"
+                    min="0"
+                    :max="Math.max(0, records.length - 1)"
+                    step="0.01"
+                    :value="scrollPosition"
+                    aria-label="Move through catalog"
+                    @input="onScrollInput"
+                />
+
+                <span class="spatial-scroll-count">
+                    {{ Math.min(records.length, Math.round(scrollPosition) + 1) }}
+                    /
+                    {{ records.length }}
+                </span>
+            </div>
+
+            <div
+                class="spatial-arrows"
+                aria-label="Navigate catalog"
+            >
+                <button
+                    type="button"
+                    aria-label="Newer entry"
+                    @click="moveSingle(-1)"
+                >←</button>
+
+                <button
+                    type="button"
+                    aria-label="Older entry"
+                    @click="moveSingle(1)"
+                >→</button>
+            </div>
+        </div>
+
         <section
             ref="scene"
             class="spatial-scene"
@@ -9,9 +51,13 @@
             @wheel.prevent="onWheel"
             @touchstart.passive="onTouchStart"
             @touchmove.prevent="onTouchMove"
-            @touchend="touchY = null"
-            @touchcancel="touchY = null"
+            @touchend="onTouchEnd"
+            @touchcancel="onTouchEnd"
+            @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
+            @pointerup="onPointerEnd"
+            @pointercancel="onPointerEnd"
+            @lostpointercapture="onPointerEnd"
             @pointerleave="onPointerLeave"
         >
             <div ref="space" class="spatial-space">
@@ -45,52 +91,6 @@
         </section>
 
         <div
-            v-if="records.length > 1"
-            class="spatial-scrollbar"
-            aria-label="Catalog position"
-        >
-            <input
-                class="spatial-scroll-range"
-                type="range"
-                min="0"
-                :max="Math.max(0, records.length - 1)"
-                step="0.01"
-                :value="scrollPosition"
-                aria-label="Move through catalog"
-                @input="onScrollInput"
-            />
-
-            <span class="spatial-scroll-count">
-                {{ Math.min(records.length, Math.round(scrollPosition) + 1) }}
-                /
-                {{ records.length }}
-            </span>
-        </div>
-
-        <div
-            class="spatial-arrows"
-            aria-label="Navigate catalog"
-        >
-            <button
-                type="button"
-                aria-label="Older entry"
-                @click="moveSingle(1)"
-            >
-                <span class="arrow-desktop">↑</span>
-                <span class="arrow-mobile">→</span>
-            </button>
-
-            <button
-                type="button"
-                aria-label="Newer entry"
-                @click="moveSingle(-1)"
-            >
-                <span class="arrow-desktop">↓</span>
-                <span class="arrow-mobile">←</span>
-            </button>
-        </div>
-
-        <div
             v-if="!loading && !records.length"
             class="spatial-empty"
             role="status"
@@ -120,7 +120,7 @@
             @scene-wheel="onWheel"
             @scene-touch-start="onTouchStart"
             @scene-touch-move="onTouchMove"
-            @scene-touch-end="touchY = null"
+            @scene-touch-end="onTouchEnd"
         />
     </main>
 </template>
@@ -306,7 +306,9 @@ export default {
         const artistReleases = ref([]);
         const detailsLoading = ref(false);
 
-        const touchY = ref(null);
+        let touchPoint = null;
+        let touchAxis = null;
+        let mouseDrag = null;
         const scrollPosition = ref(0);
 
         const sectionLabel = computed(() => {
@@ -393,39 +395,56 @@ export default {
                 return;
             }
 
-            const delta =
-                event.deltaMode === 1
-                    ? event.deltaY * 16
-                    : event.deltaMode === 2
-                        ? event.deltaY * scene.value.clientHeight
-                        : event.deltaY;
+            const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+            const delta = horizontal ? event.deltaX : -event.deltaY;
+            const unit = event.deltaMode === 1
+                ? 16
+                : event.deltaMode === 2
+                    ? (horizontal ? scene.value.clientWidth : scene.value.clientHeight)
+                    : 1;
 
-            const amount = delta / 240;
-
-            move(destination - amount);
+            move(destination + delta * unit / 240);
         }
 
         function onTouchStart(event) {
-            touchY.value =
-                event.touches[0]?.clientY ?? null;
+            const point = event.touches[0];
+            touchPoint = event.touches.length === 1
+                ? { x: point.clientX, y: point.clientY }
+                : null;
+            touchAxis = null;
         }
 
         function onTouchMove(event) {
-            if (touchY.value == null) {
+            if (!touchPoint || event.touches.length !== 1) {
                 return;
             }
 
-            const next = event.touches[0]?.clientY;
-
-            if (next == null) {
+            const point = event.touches[0];
+            const dx = point.clientX - touchPoint.x;
+            const dy = point.clientY - touchPoint.y;
+            if (!touchAxis && Math.max(Math.abs(dx), Math.abs(dy)) < 6) {
                 return;
             }
+            touchAxis ??= Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+            move(destination + (touchAxis === 'x' ? -dx : dy) / 220);
+            touchPoint = { x: point.clientX, y: point.clientY };
+        }
 
-            const difference = next - touchY.value;
+        function onTouchEnd() {
+            touchPoint = null;
+            touchAxis = null;
+        }
 
-            move(destination + difference / 220);
+        function onPointerDown(event) {
+            if (event.pointerType === 'mouse' && event.button === 0 && records.value.length > 1) {
+                mouseDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, active: false };
+            }
+        }
 
-            touchY.value = next;
+        function onPointerEnd(event) {
+            if (mouseDrag?.id === event.pointerId) {
+                mouseDrag = null;
+            }
         }
 
         function onPointerMove(event) {
@@ -434,6 +453,19 @@ export default {
                 event.pointerType === 'touch'
             ) {
                 return;
+            }
+
+            if (mouseDrag?.id === event.pointerId && (event.buttons & 1)) {
+                const dx = event.clientX - mouseDrag.x;
+                const dy = event.clientY - mouseDrag.y;
+                if (!mouseDrag.active && Math.abs(dx) >= 8 && Math.abs(dx) > Math.abs(dy)) {
+                    mouseDrag.active = true;
+                    scene.value.setPointerCapture(event.pointerId);
+                }
+                if (mouseDrag.active) {
+                    move(destination - dx / 220);
+                    mouseDrag.x = event.clientX;
+                }
             }
 
             const box = scene.value.getBoundingClientRect();
@@ -446,6 +478,9 @@ export default {
         }
 
         function onPointerLeave() {
+            if (mouseDrag && !mouseDrag.active) {
+                mouseDrag = null;
+            }
             pointerX = 0;
             pointerY = 0;
         }
@@ -461,12 +496,14 @@ export default {
             }
 
             if (
+                event.key === 'ArrowRight' ||
                 event.key === 'ArrowUp' ||
                 event.key === 'PageUp'
             ) {
                 event.preventDefault();
                 moveSingle(1);
             } else if (
+                event.key === 'ArrowLeft' ||
                 event.key === 'ArrowDown' ||
                 event.key === 'PageDown'
             ) {
@@ -960,11 +997,13 @@ export default {
             modalEntry,
             artistReleases,
             detailsLoading,
-            touchY,
             scrollPosition,
             onWheel,
             onTouchStart,
             onTouchMove,
+            onTouchEnd,
+            onPointerDown,
+            onPointerEnd,
             onPointerMove,
             onPointerLeave,
             onScrollInput,
@@ -1132,54 +1171,67 @@ export default {
     pointer-events: auto;
 }
 
-/* SCROLLBAR */
+.spatial-controls {
+    display: contents;
+}
 
 .spatial-scrollbar {
     position: absolute;
+    top: calc(24px + env(safe-area-inset-top, 0px));
+    right: 20px;
     z-index: 12;
-    right: 55px;
-    top: 18%;
-    bottom: 23%;
-    width: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 116px;
 }
 
 .spatial-scroll-range {
-    position: absolute;
-    width: min(43vh, 360px);
-    height: 2px;
-    transform: rotate(90deg);
+    display: block;
+    width: 116px;
+    height: 20px;
+    padding: 0;
+    margin: 0;
     appearance: none;
     -webkit-appearance: none;
-    background: #555;
-    outline: none;
-    cursor: ns-resize;
-    accent-color: white;
+    background: transparent;
+    border: none;
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+.spatial-scroll-range::-webkit-slider-runnable-track {
+    height: 1px;
+    background: #777;
+}
+
+.spatial-scroll-range::-moz-range-track {
+    height: 1px;
+    background: #777;
 }
 
 .spatial-scroll-range::-webkit-slider-thumb {
     appearance: none;
-    width: 11px;
-    height: 11px;
-    background: white;
+    -webkit-appearance: none;
+    width: 6px;
+    height: 6px;
+    margin-top: -2.5px;
+    background: #fff;
     border-radius: 50%;
 }
 
 .spatial-scroll-range::-moz-range-thumb {
-    width: 11px;
-    height: 11px;
-    background: white;
+    width: 6px;
+    height: 6px;
+    background: #fff;
     border: none;
     border-radius: 50%;
 }
 
 .spatial-scroll-count {
     position: absolute;
-    bottom: -20px;
-    font-size: 11px;
-    letter-spacing: -0.3px;
+    top: 24px;
+    right: 48px;
+    font-size: 9px;
+    line-height: 16px;
+    letter-spacing: 0;
     white-space: nowrap;
     color: #999;
     font-variant-numeric: tabular-nums;
@@ -1187,24 +1239,52 @@ export default {
 
 .spatial-arrows {
     position: absolute;
-    z-index: 10;
-    right: 24px;
-    bottom: 128px;
+    top: calc(48px + env(safe-area-inset-top, 0px));
+    right: 20px;
+    z-index: 13;
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.35rem;
-}
-
-.arrow-mobile {
-    display: none;
+    align-items: center;
+    gap: 10px;
 }
 
 .spatial-arrows button {
-    font-size: 18px;
-    font-weight: 400;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 16px;
+    font-size: 14px;
     line-height: 1;
     letter-spacing: 0;
+}
+
+@media (width > 768px) {
+    .spatial-controls {
+        position: absolute;
+        z-index: 13;
+        top: 24px;
+        right: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .spatial-arrows {
+        align-self: flex-end;
+    }
+
+    .spatial-scrollbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: auto;
+    }
+
+    .spatial-scrollbar,
+    .spatial-arrows,
+    .spatial-scroll-count {
+        position: static;
+    }
 }
 
 .spatial-empty {
@@ -1244,143 +1324,6 @@ export default {
         line-height: 1.38;
         letter-spacing: -2.5px;
         white-space: normal;
-    }
-
-    /* SCROLLBAR */
-
-    .spatial-scrollbar {
-        position: absolute;
-        top: calc(24px + env(safe-area-inset-top, 0px));
-        right: 20px;
-        bottom: auto;
-        width: 116px;
-        height: 24px;
-        padding: 0;
-        margin: 0;
-        background: transparent;
-        border: none;
-        box-shadow: none;
-    }
-
-    .spatial-scroll-range {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 116px;
-        height: 20px;
-        padding: 0;
-        margin: 0;
-        transform: none;
-        appearance: none;
-        -webkit-appearance: none;
-        background: transparent;
-        border: none;
-        outline: none;
-        box-shadow: none;
-        cursor: ew-resize;
-        touch-action: none;
-    }
-
-    .spatial-scroll-range::-webkit-slider-runnable-track {
-        width: 100%;
-        height: 1px;
-        background: #777;
-        border: none;
-    }
-
-    .spatial-scroll-range::-moz-range-track {
-        width: 100%;
-        height: 1px;
-        background: #777;
-        border: none;
-    }
-
-    .spatial-scroll-range::-webkit-slider-thumb {
-        appearance: none;
-        -webkit-appearance: none;
-        width: 6px;
-        height: 6px;
-        margin-top: -2.5px;
-        background: #fff;
-        border: none;
-        border-radius: 50%;
-        box-shadow: none;
-    }
-
-    .spatial-scroll-range::-moz-range-thumb {
-        width: 6px;
-        height: 6px;
-        background: #fff;
-        border: none;
-        border-radius: 50%;
-        box-shadow: none;
-    }
-
-    /* COUNTER */
-
-    .spatial-scroll-count {
-        position: absolute;
-        top: 24px;
-        right: 48px;
-        bottom: auto;
-        font-size: 9px;
-        line-height: 16px;
-        letter-spacing: 0;
-        white-space: nowrap;
-        color: #999;
-    }
-
-    /* HORIZONTAL ARROWS */
-
-    .spatial-arrows {
-        position: absolute;
-        top: calc(48px + env(safe-area-inset-top, 0px));
-        right: 20px;
-        bottom: auto;
-        z-index: 13;
-        display: flex;
-        flex-direction: row-reverse;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 10px;
-        width: auto;
-        height: 16px;
-        padding: 0;
-        margin: 0;
-        background: transparent;
-        border: none;
-        box-shadow: none;
-    }
-
-    .spatial-arrows button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 14px;
-        height: 16px;
-        padding: 0;
-        margin: 0;
-        font-size: 0;
-        line-height: 1;
-        color: #fff;
-        background: transparent;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-    }
-
-    .spatial-arrows button::after {
-        font-size: 14px;
-        line-height: 1;
-        font-weight: 400;
-    }
-
-    .spatial-arrows button:first-child::after {
-        content: "→";
-    }
-
-    .spatial-arrows button:last-child::after {
-        content: "←";
     }
 }
 
