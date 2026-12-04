@@ -1,75 +1,67 @@
 <template>
     <main class="spatial-page" :aria-label="sectionLabel">
-        <AskGPGC />
-
-        <div class="spatial-controls">
-            <div
-                v-if="records.length"
-                class="spatial-score"
-                aria-label="Catalog position"
-            >
-                <div class="spatial-staff">
-                    <div class="spatial-notation" aria-hidden="true">
-                        <div class="spatial-staff-lines"></div>
-                        <span class="spatial-clef">𝄞<span>8</span></span>
-                        <div class="spatial-key-signature">
-                            <span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span>
-                        </div>
-
-                        <div class="spatial-notes">
-                            <span
-                                v-for="note in staffNotes"
-                                :key="note.index"
-                                class="spatial-note"
-                                :class="{ 'spatial-note-stem-down': note.stemDown }"
-                                :style="note.style"
-                            >
-                                <span
-                                    v-for="head in note.heads"
-                                    :key="head.id"
-                                    class="spatial-note-head"
-                                    :style="{ top: head.offset + 'px' }"
-                                    :title="head.pitch"
-                                >
-                                    <span
-                                        v-if="head.ledger !== undefined"
-                                        class="spatial-note-ledger"
-                                        :style="{ top: 3 + head.ledger + 'px' }"
-                                    ></span>
-                                    <span v-if="head.natural" class="spatial-note-natural">♮</span>
-                                </span>
-                            </span>
-                        </div>
+        <div v-if="records.length" class="spatial-controls">
+            <div class="spatial-staff">
+                <div class="spatial-notation" aria-hidden="true">
+                    <div class="spatial-staff-lines"></div>
+                    <span class="spatial-clef">𝄞<span>8</span></span>
+                    <div class="spatial-key-signature">
+                        <span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span><span>♭</span>
                     </div>
 
-                    <input
-                        class="spatial-scroll-range"
-                        type="range"
-                        min="0"
-                        :max="records.length - 1"
-                        step="0.01"
-                        :value="scrollPosition"
-                        :disabled="records.length < 2"
-                        :aria-valuetext="`${Math.round(scrollPosition) + 1} of ${records.length}`"
-                        aria-label="Move through catalog"
-                        @input="onScrollInput"
-                    />
+                    <div class="spatial-notes">
+                        <span
+                            v-for="note in staffNotes"
+                            :key="note.index"
+                            class="spatial-note"
+                            :class="{ 'spatial-note-stem-down': note.stemDown }"
+                            :style="note.style"
+                        >
+                            <span
+                                v-for="head in note.heads"
+                                :key="head.id"
+                                class="spatial-note-head"
+                                :style="{ top: head.offset + 'px' }"
+                                :title="head.pitch"
+                            >
+                                <span
+                                    v-if="head.ledger !== undefined"
+                                    class="spatial-note-ledger"
+                                    :style="{ top: 3 + head.ledger + 'px' }"
+                                ></span>
+                                <span v-if="head.natural" class="spatial-note-natural">♮</span>
+                            </span>
+                        </span>
+                    </div>
                 </div>
 
-                <span class="spatial-scroll-count">
-                    {{ Math.min(records.length, Math.round(scrollPosition) + 1) }}
-                    /
-                    {{ records.length }}
-                    <span v-if="soundRequested && scorePitch"> · {{ scorePitch > 0 ? '+' : '' }}{{ scorePitch }} st</span>
-                </span>
+                <input
+                    class="spatial-scroll-range"
+                    type="range"
+                    min="0"
+                    :max="records.length - 1"
+                    step="0.01"
+                    :value="scrollPosition"
+                    :disabled="records.length < 2"
+                    :aria-valuetext="`${Math.round(scrollPosition) + 1} of ${records.length}`"
+                    aria-label="Move through catalog"
+                    @input="onScrollInput"
+                />
             </div>
+
+            <span class="spatial-scroll-count">
+                {{ Math.min(records.length, Math.round(scrollPosition) + 1) }}
+                /
+                {{ records.length }}
+                <span v-if="soundRequested && scorePitch"> · {{ scorePitch > 0 ? '+' : '' }}{{ scorePitch }} st</span>
+            </span>
 
             <div
                 class="spatial-arrows"
                 aria-label="Navigate catalog"
             >
                 <button
-                    v-if="records.length && section !== 'about'"
+                    v-if="section !== 'about'"
                     class="spatial-sound"
                     type="button"
                     aria-label="Score audio"
@@ -206,7 +198,6 @@ import {
 } from 'vuex';
 
 import EntryModal from '@/components/EntryModal.vue';
-import AskGPGC from '@/components/AskGPGC.vue';
 import { createStaffAudio, STAFF_SAMPLES, staffAudioKey } from '@/utils/staff-audio';
 
 const STAFF_CHORDS = [[1, 3, 6], [2, 5, 7], [1, 2, 5, 6], [3, 6, 9]];
@@ -388,7 +379,6 @@ export default {
 
     components: {
         EntryModal,
-        AskGPGC,
     },
 
     props: {
@@ -453,14 +443,14 @@ export default {
 
         const staffNotes = computed(() => {
             const position = staffPosition.value;
-            const first = Math.max(0, Math.floor(position) - 4);
-            const last = Math.min(staffSequence.value.length - 1, Math.ceil(position) + 2);
+            const first = Math.max(0, Math.floor(position) - 3);
+            const last = Math.min(staffSequence.value.length - 1, Math.ceil(position) + 3);
             const notes = [];
 
             for (let index = first; index <= last; index += 1) {
                 const offset = index - position;
-                const x = 58 + offset * 22;
-                const visibility = clamp(Math.min(x, 103 - x) / 20, 0, 1);
+                const x = 50 + offset * 20;
+                const visibility = clamp(Math.min(x, 100 - x) / 14, 0, 1);
                 const glow = props.section === 'about' ? 0 : clamp(1 - Math.abs(offset) / 0.15, 0, 1);
                 const notesAtPosition = staffSequence.value[index].map(id => STAFF_NOTES_BY_ID.get(id));
                 const top = Math.min(...notesAtPosition.map(note => note.y));
@@ -471,7 +461,7 @@ export default {
                     heads,
                     stemDown: top < 14,
                     style: {
-                        left: x + 'px',
+                        left: x + '%',
                         top: top + 'px',
                         height: Math.max(...heads.map(head => head.offset)) + 'px',
                         opacity: visibility * (0.7 + glow * 0.3),
@@ -1437,29 +1427,29 @@ export default {
 }
 
 .spatial-controls {
-    display: contents;
-}
-
-.spatial-score {
     position: absolute;
     top: calc(24px + env(safe-area-inset-top, 0px));
-    right: 20px;
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
     z-index: 12;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+    align-items: center;
 }
 
 .spatial-staff {
     --staff-scale: 1;
-    --staff-width: 176px;
     --staff-height: 54px;
     position: relative;
-    width: calc(var(--staff-width) * var(--staff-scale));
+    grid-column: 1 / -1;
     height: max(44px, calc(var(--staff-height) * var(--staff-scale)));
 }
 
 .spatial-notation {
     position: absolute;
     inset: 0 auto auto 0;
-    width: var(--staff-width);
+    width: calc(100% / var(--staff-scale));
     height: var(--staff-height);
     transform: scale(var(--staff-scale));
     transform-origin: top left;
@@ -1598,9 +1588,7 @@ export default {
 }
 
 .spatial-scroll-count {
-    position: absolute;
-    top: 56px;
-    left: 0;
+    margin-left: 20px;
     font-size: 9px;
     line-height: 16px;
     letter-spacing: 0;
@@ -1610,10 +1598,7 @@ export default {
 }
 
 .spatial-arrows {
-    position: absolute;
-    top: calc(80px + env(safe-area-inset-top, 0px));
-    right: 20px;
-    z-index: 13;
+    margin-right: 20px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1640,36 +1625,6 @@ export default {
     color: #fff;
 }
 
-@media (width > 768px) {
-    .spatial-controls {
-        position: absolute;
-        z-index: 13;
-        top: 24px;
-        right: 24px;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-    }
-
-    .spatial-arrows {
-        align-self: flex-end;
-    }
-
-    .spatial-score {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: auto;
-    }
-
-    .spatial-score,
-    .spatial-arrows,
-    .spatial-scroll-count {
-        position: static;
-    }
-}
-
 .spatial-empty {
     position: absolute;
     top: 44%;
@@ -1689,14 +1644,6 @@ export default {
 @media (max-width: 768px) {
     .spatial-staff {
         --staff-scale: 0.8;
-    }
-
-    .spatial-scroll-count {
-        top: 46px;
-    }
-
-    .spatial-arrows {
-        top: calc(70px + env(safe-area-inset-top, 0px));
     }
 
     .spatial-release {
