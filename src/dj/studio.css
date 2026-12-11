@@ -256,8 +256,24 @@
     .dj-studio { padding-inline: 12px; gap: 9px; }
     .dj-header { flex-direction: column; gap: 10px; padding-bottom: 2px; }
     .dj-recorder > p { text-align: left; }
-    .dj-mixer-grid, .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
-    .dj-decks { gap: 6px; }
+    .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .dj-decks, .dj-mixer-grid { gap: 6px; }
+    .dj-channel { padding: 6px; }
+    .dj-channel h3 { font-size: 15px; }
+    .dj-channel-controls { gap: 4px; }
+    .dj-channel .dj-knob-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(36px, 1fr)); gap: 5px 3px; }
+    .dj-channel .dj-knob {
+        width: 100%;
+        min-width: 0;
+        min-height: 65px;
+        grid-template: auto 32px auto / minmax(0, 1fr);
+        font-size: 12px;
+    }
+    .dj-channel .dj-knob > span:first-child { max-width: 100%; overflow-wrap: anywhere; }
+    .dj-channel .dj-knob-control { width: 34px; height: 32px; }
+    .dj-channel .dj-knob-dial { width: 26px; height: 26px; }
+    .dj-channel .dj-volume-fader { min-width: 0; font-size: 12px; }
+    .dj-studio .dj-channel .dj-command { min-width: 28px; padding-inline: 5px; }
     .dj-studio .dj-deck { padding: 7px; gap: 6px; }
     @supports (grid-template-rows: subgrid) {
         .dj-studio .dj-deck { grid-row: span 8; grid-template-rows: subgrid; }
