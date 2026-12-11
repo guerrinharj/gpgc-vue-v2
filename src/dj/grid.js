@@ -16,3 +16,18 @@ export function beatAt(grid, time) {
     }
     return low + (time - grid[low]) / (grid[high] - grid[low]);
 }
+
+const bpmBlockBeats = 32 * 4;
+
+export function sectionBpm(grid, beat, downbeat) {
+    const lastBeat = grid.length - 1;
+    const origin = Math.min(downbeat, lastBeat - 1);
+    const block = clamp(
+        Math.floor((beat - origin) / bpmBlockBeats),
+        0,
+        Math.floor((lastBeat - 1 - origin) / bpmBlockBeats)
+    );
+    const first = origin + block * bpmBlockBeats;
+    const last = Math.min(first + bpmBlockBeats, lastBeat);
+    return 60 * (last - first) / (grid[last] - grid[first]);
+}

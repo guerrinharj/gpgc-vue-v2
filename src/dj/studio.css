@@ -122,6 +122,7 @@
 .dj-studio .dj-command { min-width: 34px; gap: 4px; }
 .dj-command svg { width: 0.9em; height: 0.9em; flex-shrink: 0; }
 .dj-transport { padding-block: 3px; }
+.dj-nudge { touch-action: none; }
 .dj-studio .dj-transport > button:first-child { min-width: 46px; }
 .dj-knob-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; }
 .dj-knob {

@@ -5,7 +5,7 @@ export const shortcuts = [
     ['Space', 'Play / Pause'],
     ['C', 'Cue'],
     ['S', 'Sync'],
-    ['− / +', 'Nudge backward / forward while held'],
+    ['− / +', 'Nudge backward / forward'],
     ['L', 'Toggle a four-beat loop'],
     ['1–8', 'Set or trigger Hot Cues'],
     ['Shift + 1–8', 'Remove Hot Cues'],
@@ -75,13 +75,23 @@ export function registerKeyboard(engine, recorder, selected) {
         if (event.code === nudgeCode) resetNudge();
     }
 
+    function cancelNudge() {
+        nudging = null;
+        for (const deck of engine.decks) engine.nudge(deck, 0, true);
+    }
+
+    function onVisibilityChange() {
+        if (document.hidden) cancelNudge();
+    }
     window.addEventListener('keydown', keydown);
     window.addEventListener('keyup', keyup);
-    window.addEventListener('blur', resetNudge);
+    window.addEventListener('blur', cancelNudge);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-        resetNudge();
+        cancelNudge();
         window.removeEventListener('keydown', keydown);
         window.removeEventListener('keyup', keyup);
-        window.removeEventListener('blur', resetNudge);
+        window.removeEventListener('blur', cancelNudge);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
     };
 }

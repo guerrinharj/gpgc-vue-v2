@@ -1,10 +1,12 @@
 import { reactive, ref, shallowReactive } from 'vue';
-import { beatAt, clamp, modulo, timeAt } from './grid';
+import { beatAt, clamp, modulo, sectionBpm, timeAt } from './grid';
 import { matchTempo } from './catalog';
 import { useCachedAnalysis } from './analysis';
 
 const bands = [['high', 'highshelf', 5200], ['mid', 'peaking', 1100], ['low', 'lowshelf', 180]];
 const loopMinimum = 0.02;
+const nudgeBend = 0.08;
+const nudgeMinimum = 0.15;
 const param = (context, target, value) => target.setTargetAtTime(value, context.currentTime, 0.012);
 
 function createChannel(context, bus, monitor, impulse, pitch) {
@@ -93,6 +95,7 @@ export function createDJEngine() {
     }));
     const runtime = new Map(decks.map(deck => [deck.id, {
         channel: null, buffers: [], sources: [], anchor: 0, started: 0, rate: 1, controller: null,
+        nudgeUntil: 0, nudgeReleased: false, syncPhaseOffset: 0,
     }]));
     const state = deck => runtime.get(deck.id);
     const masterDeck = () => decks.find(deck => deck.id === master.value);
@@ -241,28 +244,79 @@ export function createDJEngine() {
 
     function stop(deck) {
         const time = position(deck);
+        if (deck.nudge) finishNudge(deck, context.currentTime);
         stopSources(deck);
         deck.playing = false;
         state(deck).anchor = time;
         deck.time = time;
+    }
+
+    function syncRatio(deck, leader) {
+        return matchTempo(deck.analysis.bpm, leader.analysis.bpm * (1 + leader.tempo / 100));
+    }
+
+    function displayBpm(deck, when) {
+        const leader = masterDeck();
+        const grid = deck.analysis?.grid;
+        if (deck.sync && grid && leader.analysis?.grid) return leader.bpm / syncRatio(deck, leader);
+        const bpm = grid ? sectionBpm(grid, gridBeat(deck, position(deck, when)), deck.downbeat) : deck.track?.bpm || 0;
+        return bpm * (1 + deck.tempo / 100);
+    }
+
+    function phaseDifference(deck, leader, when, ratio) {
+        return gridBeat(deck, position(deck, when)) - gridBeat(leader, position(leader, when)) / ratio;
+    }
+
+    function finishNudge(deck, when) {
+        const transport = state(deck);
         deck.nudge = 0;
+        transport.nudgeUntil = 0;
+        transport.nudgeReleased = false;
+
+        // Keep the manually chosen phase while Sync continues to match tempo.
+        const leader = masterDeck();
+        const follower = decks.find(item => item !== leader);
+        if (follower.sync && follower.playing && leader.playing &&
+            !follower.nudge && !leader.nudge && follower.analysis?.grid && leader.analysis?.grid) {
+            const delta = phaseDifference(follower, leader, when, syncRatio(follower, leader));
+            state(follower).syncPhaseOffset = modulo(delta + 0.5, 1) - 0.5;
+        }
+    }
+
+    function nudge(deck, direction, cancel = false) {
+        if (!deck.playing || !context) return;
+        const when = context.currentTime;
+        const transport = state(deck);
+        if (direction) {
+            if (deck.nudge === direction && !transport.nudgeReleased) return;
+            const pending = deck.nudge === direction ? transport.nudgeUntil : 0;
+            transport.nudgeUntil = Math.max(when, pending) + nudgeMinimum;
+            transport.nudgeReleased = false;
+            deck.nudge = direction;
+        } else {
+            if (!deck.nudge) return;
+            transport.nudgeReleased = true;
+            if (!cancel && when < transport.nudgeUntil) return;
+            finishNudge(deck, when);
+        }
+        updateRate(deck, when);
     }
 
     function rateFor(deck, when) {
         const local = originalBpm(deck, position(deck, when));
         const base = 1 + deck.tempo / 100;
-        const nudge = deck.nudge * 0.045;
+        const bend = deck.nudge * nudgeBend;
         const leader = masterDeck();
-        if (!deck.sync || !local || !leader.analysis?.grid) return base * (1 + nudge);
-        const lead = originalBpm(leader, position(leader, when)) * state(leader).rate;
-        const ratio = matchTempo(deck.analysis.bpm, leader.analysis.bpm * (1 + leader.tempo / 100));
+        if (!deck.sync || !local || !leader.analysis?.grid) return base * (1 + bend);
+        const lead = originalBpm(leader, position(leader, when)) * (1 + leader.tempo / 100);
+        const ratio = syncRatio(deck, leader);
         let correction = 0;
-        if (deck.playing && leader.playing && !nudge && when >= state(deck).started) {
-            const phase = gridBeat(leader, position(leader, when)) / ratio;
-            const delta = modulo(phase - gridBeat(deck, position(deck, when)) + 0.5, 1) - 0.5;
+        if (deck.playing && leader.playing && !bend && !leader.nudge && when >= state(deck).started) {
+            const error = state(deck).syncPhaseOffset - phaseDifference(deck, leader, when, ratio);
+            const delta = modulo(error + 0.5, 1) - 0.5;
             correction = clamp(delta * 0.12, -0.045, 0.045);
         }
-        return clamp(lead / (ratio * local) * (1 + nudge + correction), 0.25, 4);
+        return clamp(lead / (ratio * local) * (1 + bend + correction), 0.25, 4);
     }
 
     function updateRate(deck, when) {
@@ -281,7 +335,7 @@ export function createDJEngine() {
             const target = clamp(ratio, 0.25, 4);
             if (Math.abs(control.value - target) > 0.0001) control.setValueAtTime(target, when);
         }
-        deck.bpm = originalBpm(deck, position(deck, when)) * rate;
+        deck.bpm = displayBpm(deck, when);
     }
 
     function start(deck, time, when = context.currentTime + 0.012) {
@@ -323,8 +377,8 @@ export function createDJEngine() {
     function aligned(deck, time, when) {
         const leader = masterDeck();
         if (!deck.sync || !deck.analysis?.grid || !leader.analysis?.grid) return time;
-        const ratio = matchTempo(deck.analysis.bpm, leader.analysis.bpm * (1 + leader.tempo / 100));
-        const desired = gridBeat(leader, position(leader, when)) / ratio;
+        const ratio = syncRatio(deck, leader);
+        const desired = gridBeat(leader, position(leader, when)) / ratio + state(deck).syncPhaseOffset;
         const own = gridBeat(deck, time);
         const predicted = own + modulo(desired - own + 0.5, 1) - 0.5;
         const target = gridTime(deck, predicted);
@@ -418,8 +472,10 @@ export function createDJEngine() {
     }
 
     function setMaster(deck) {
+        if (master.value === deck.id) return;
         master.value = deck.id;
         deck.sync = false;
+        decks.forEach(item => { state(item).syncPhaseOffset = 0; });
     }
 
     function sync(deck) {
@@ -429,6 +485,7 @@ export function createDJEngine() {
         }
         if (deck.id === master.value || !deck.analysis?.grid || !masterDeck().analysis?.grid) return;
         deck.sync = true;
+        state(deck).syncPhaseOffset = 0;
         const when = context.currentTime + 0.02;
         const time = aligned(deck, position(deck, when), when);
         if (deck.playing) {
@@ -447,6 +504,7 @@ export function createDJEngine() {
         transport.buffers = [];
         transport.anchor = 0;
         transport.rate = 1;
+        transport.syncPhaseOffset = 0;
         Object.assign(deck, {
             track, analysis: null, time: 0, duration: 0, cue: 0, offset: 0, downbeat: 0,
             bpm: track.bpm || 0, hotCues: Array(8).fill(null), loop: null, inPoint: null,
@@ -485,6 +543,10 @@ export function createDJEngine() {
     function tick() {
         if (closed || !masterMeter || !state(decks[1]).channel) return;
         const now = context.currentTime;
+        for (const deck of decks) {
+            const transport = state(deck);
+            if (transport.nudgeReleased && now >= transport.nudgeUntil) finishNudge(deck, now);
+        }
         const leader = masterDeck();
         updateRate(leader, now);
         updateRate(decks.find(deck => deck !== leader), now);
@@ -543,10 +605,7 @@ export function createDJEngine() {
             const cross = deck.id === 'A' ? crossfader.value < 0.9999 : crossfader.value > -0.9999;
             return deck.playing && cross && deck.controls.volume > 0 && masterVolume.value > 0 && deck.level > 0.01;
         },
-        nudge(deck, direction) {
-            deck.nudge = deck.playing ? direction : 0;
-            if (context) updateRate(deck, context.currentTime);
-        },
+        nudge,
         loopIn(deck) {
             if (deck.duration) deck.inPoint = quantized(deck, position(deck));
         },

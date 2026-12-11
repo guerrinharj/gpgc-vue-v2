@@ -1,6 +1,6 @@
 <script setup>
 /* global defineProps, defineEmits */
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import DJCommand from './DJCommand.vue';
 import DJKnob from './DJKnob.vue';
 import DJWaveform from './DJWaveform.vue';
@@ -15,10 +15,43 @@ const emit = defineEmits(['select', 'drop-track']);
 const zoom = ref(16);
 const loopSizes = [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [4, '4'], [8, '8'], [16, '16'], [32, '32']];
 
+let nudgePointer;
+
+function clearPointerNudge() {
+    nudgePointer = undefined;
+    window.removeEventListener('pointerup', releasePointerNudge);
+    window.removeEventListener('pointercancel', releasePointerNudge);
+    window.removeEventListener('blur', cancelNudge);
+}
+
+function cancelNudge() {
+    clearPointerNudge();
+    props.engine.nudge(props.deck, 0, true);
+}
+
+function releasePointerNudge(event) {
+    if (nudgePointer !== event.pointerId) return;
+    clearPointerNudge();
+    props.engine.nudge(props.deck, 0, event.type === 'pointercancel');
+}
+
 function nudge(event, direction) {
+    if (event.button !== 0 || nudgePointer !== undefined) return;
+    nudgePointer = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
+    window.addEventListener('pointerup', releasePointerNudge);
+    window.addEventListener('pointercancel', releasePointerNudge);
+    window.addEventListener('blur', cancelNudge);
     props.engine.nudge(props.deck, direction);
 }
+
+function tapNudge(event, direction) {
+    if (event.detail !== 0) return;
+    props.engine.nudge(props.deck, direction);
+    props.engine.nudge(props.deck, 0);
+}
+
+onBeforeUnmount(cancelNudge);
 
 function loadDrop(event) {
     const id = event.dataTransfer.getData('application/x-gpgc-track');
@@ -69,12 +102,11 @@ function loadDrop(event) {
                 @click="engine.sync(deck)" />
             <DJCommand v-for="direction in [-1, 1]" :key="direction" :icon="direction < 0 ? 'backward' : 'forward'"
                 :label="direction < 0 ? 'Nudge backward' : 'Nudge forward'" :disabled="!deck.playing"
-                :aria-pressed="deck.nudge === direction" @pointerdown="nudge($event, direction)"
-                @pointerup="engine.nudge(deck, 0)" @pointercancel="engine.nudge(deck, 0)"
-                @lostpointercapture="engine.nudge(deck, 0)"
-                @keydown.space.prevent="engine.nudge(deck, direction)" @keyup.space.prevent="engine.nudge(deck, 0)"
-                @keydown.enter.prevent="engine.nudge(deck, direction)" @keyup.enter.prevent="engine.nudge(deck, 0)"
-                @blur="engine.nudge(deck, 0)" />
+                class="dj-nudge" :aria-pressed="deck.nudge === direction" @pointerdown="nudge($event, direction)"
+                @click="tapNudge($event, direction)"
+                @keydown.space.prevent="!$event.repeat && engine.nudge(deck, direction)" @keyup.space.prevent="engine.nudge(deck, 0)"
+                @keydown.enter.prevent="!$event.repeat && engine.nudge(deck, direction)" @keyup.enter.prevent="engine.nudge(deck, 0)"
+                @blur="cancelNudge" />
             <DJCommand icon="lock" label="Key Lock" :disabled="!engine.worklet.value" :aria-pressed="deck.keyLock"
                 @click="engine.setDeckValue(deck, 'keyLock', !deck.keyLock)" />
             <DJCommand icon="grid" label="Quantize" :aria-pressed="deck.quantize"
