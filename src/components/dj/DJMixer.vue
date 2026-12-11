@@ -25,7 +25,6 @@ const strips = [
     { key: 'high', label: 'High', min: -24, max: 12, step: 1, unit: ' dB' },
     { key: 'mid', label: 'Mid', min: -24, max: 12, step: 1, unit: ' dB' },
     { key: 'low', label: 'Low', min: -24, max: 12, step: 1, unit: ' dB' },
-    { key: 'volume', label: 'Volume', min: 0, max: 1, step: 0.01 },
     { key: 'filter', label: 'Filter', min: -1, max: 1, step: 0.01 },
 ];
 
@@ -93,22 +92,34 @@ async function selectOutput(id) {
                         :aria-pressed="deck.controls.headphone" @click="adjust(deck, 'headphone', !deck.controls.headphone)" />
                 </div>
                 <meter min="0" max="1" :value="deck.level" :aria-label="`Channel ${deck.id} signal level`"></meter>
-                <div class="dj-knob-grid">
-                    <div v-for="control in strips" :key="control.key" class="dj-strip">
-                        <DJKnob :label="control.label" :model-value="deck.controls[control.key]" :min="control.min"
-                            :max="control.max" :step="control.step" :display-value="knobValue(control, deck.controls[control.key])"
-                            @update:model-value="adjust(deck, control.key, $event)" />
-                        <DJCommand v-if="control.key in deck.controls.kills" icon="kill" :aria-pressed="deck.controls.kills[control.key]"
-                            :label="`Kill ${control.label} EQ on channel ${deck.id}`"
-                            @click="deck.controls.kills[control.key] = !deck.controls.kills[control.key]; engine.mix(deck)" />
+                <div class="dj-channel-controls">
+                    <div class="dj-knob-grid">
+                        <div v-for="control in strips" :key="control.key" class="dj-strip">
+                            <DJKnob :label="control.label" :model-value="deck.controls[control.key]" :min="control.min"
+                                :max="control.max" :step="control.step" :display-value="knobValue(control, deck.controls[control.key])"
+                                @update:model-value="adjust(deck, control.key, $event)" />
+                            <DJCommand v-if="control.key in deck.controls.kills" icon="kill" :aria-pressed="deck.controls.kills[control.key]"
+                                :label="`Kill ${control.label} EQ on channel ${deck.id}`"
+                                @click="deck.controls.kills[control.key] = !deck.controls.kills[control.key]; engine.mix(deck)" />
+                        </div>
+                        <div class="dj-strip">
+                            <DJKnob label="Reverb" :model-value="deck.controls.reverb" :max="0.75"
+                                :display-value="`${Math.round(deck.controls.reverb * 100)}%`"
+                                @update:model-value="adjust(deck, 'reverb', $event)" />
+                            <DJCommand icon="reverb" label="Toggle Reverb" :aria-pressed="deck.controls.reverbEnabled"
+                                @click="adjust(deck, 'reverbEnabled', !deck.controls.reverbEnabled)" />
+                        </div>
                     </div>
-                    <div class="dj-strip">
-                        <DJKnob label="Reverb" :model-value="deck.controls.reverb" :max="0.75"
-                            :display-value="`${Math.round(deck.controls.reverb * 100)}%`"
-                            @update:model-value="adjust(deck, 'reverb', $event)" />
-                        <DJCommand icon="reverb" label="Toggle Reverb" :aria-pressed="deck.controls.reverbEnabled"
-                            @click="adjust(deck, 'reverbEnabled', !deck.controls.reverbEnabled)" />
-                    </div>
+                    <label class="dj-volume-fader">
+                        <span>Volume</span>
+                        <span class="dj-volume-fader-rail">
+                            <input type="range" min="0" max="1" step="0.01" :value="deck.controls.volume"
+                                :aria-label="`Channel ${deck.id} Volume`" aria-orientation="vertical"
+                                :aria-valuetext="`${Math.round(deck.controls.volume * 100)}%`"
+                                @input="engine.setVolume(deck, $event.target.valueAsNumber)">
+                        </span>
+                        <output>{{ Math.round(deck.controls.volume * 100) }}%</output>
+                    </label>
                 </div>
                 <details class="dj-subsection">
                     <summary>Effects</summary>
@@ -126,13 +137,25 @@ async function selectOutput(id) {
             </section>
         </div>
         <div class="dj-master-controls">
-            <div class="dj-line">
-                <DJKnob v-model="crossfader" label="Crossfader" :min="-1" :max="1"
-                    :display-value="crossfader ? `${crossfader < 0 ? 'A' : 'B'} ${Math.round(Math.abs(crossfader) * 100)}%` : 'Center'" />
-                <DJCommand icon="target" label="Center crossfader" @click="crossfader = 0" />
-            </div>
-            <div>
-                <DJKnob v-model="masterVolume" label="Master Volume" :display-value="`${Math.round(masterVolume * 100)}%`" />
+            <section class="dj-crossfader" aria-label="Channel blend">
+                <div class="dj-line dj-between">
+                    <label for="dj-crossfade-position">Crossfader</label>
+                    <DJCommand icon="target" label="Center crossfader" @click="crossfader = 0" />
+                </div>
+                <input id="dj-crossfade-position" v-model.number="crossfader" type="range" min="-1" max="1" step="0.01"
+                    :aria-valuetext="crossfader ? `${crossfader < 0 ? 'A' : 'B'} ${Math.round(Math.abs(crossfader) * 100)}%` : 'Center'">
+                <div class="dj-crossfader-scale" aria-hidden="true"><span>A</span><span>│</span><span>B</span></div>
+            </section>
+            <div class="dj-master-output">
+                <label class="dj-volume-fader">
+                    <span>Master Volume</span>
+                    <span class="dj-volume-fader-rail">
+                        <input v-model.number="masterVolume" type="range" min="0" max="1" step="0.01"
+                            aria-label="Master Volume" aria-orientation="vertical"
+                            :aria-valuetext="`${Math.round(masterVolume * 100)}%`">
+                    </span>
+                    <output>{{ Math.round(masterVolume * 100) }}%</output>
+                </label>
                 <meter min="0" max="1" :value="masterLevel" aria-label="Master signal level"></meter>
             </div>
         </div>

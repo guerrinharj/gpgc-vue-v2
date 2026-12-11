@@ -86,7 +86,6 @@ export function createDJEngine() {
         time: 0, playing: false, loading: false, error: '', level: 0,
         tempo: 0, pitch: 0, keyLock: false, sync: false, nudge: 0,
         bpm: 0, quantize: true, loop: null, inPoint: null, cue: 0,
-        hotCues: Array(8).fill(null),
         controls: reactive({
             gain: 0, high: 0, mid: 0, low: 0, kills: { high: false, mid: false, low: false },
             volume: 0.8, filter: 0, echo: false, echoTime: 0.28, feedback: 0.3, wet: 0.25, reverbEnabled: false, reverb: 0.22,
@@ -462,15 +461,6 @@ export function createDJEngine() {
         }
     }
 
-    function hotCue(deck, index, remove = false) {
-        if (!state(deck).buffers.length) return;
-        const cues = [...deck.hotCues];
-        if (remove) cues[index] = null;
-        else if (cues[index] != null) seek(deck, cues[index]);
-        else cues[index] = clamp(quantized(deck, position(deck)), 0, deck.duration);
-        deck.hotCues = cues;
-    }
-
     function setMaster(deck) {
         if (master.value === deck.id) return;
         master.value = deck.id;
@@ -507,7 +497,7 @@ export function createDJEngine() {
         transport.syncPhaseOffset = 0;
         Object.assign(deck, {
             track, analysis: null, time: 0, duration: 0, cue: 0, offset: 0, downbeat: 0,
-            bpm: track.bpm || 0, hotCues: Array(8).fill(null), loop: null, inPoint: null,
+            bpm: track.bpm || 0, loop: null, inPoint: null,
             sync: false, error: '', loading: true,
         });
 
@@ -576,7 +566,7 @@ export function createDJEngine() {
 
     return {
         decks, master, masterDeck, worklet, monitoring, crossfader, masterVolume, masterLevel,
-        ready, mix, mixMaster, selectMonitor, load, toggle, seek, cue, hotCue, beatLoop, resizeLoop,
+        ready, mix, mixMaster, selectMonitor, load, toggle, seek, cue, beatLoop, resizeLoop,
         exitLoop, setMaster, sync, tick, close, gridBeat, gridTime, position,
         setMasterVolume(value) {
             masterVolume.value = value;

@@ -79,7 +79,9 @@ function loadDrop(event) {
                 <span>BPM · Original {{ deck.track?.bpm?.toFixed(1) || '—' }}</span>
             </div>
         </div>
-        <p v-if="deck.loading || deck.error" role="status">{{ deck.error || 'Loading audio and beat grid…' }}</p>
+        <div class="dj-deck-status">
+            <p v-if="deck.loading || deck.error" role="status">{{ deck.error || 'Loading audio and beat grid…' }}</p>
+        </div>
         <div class="dj-deck-waveforms">
             <DJWaveform :deck="deck" :engine="engine" :zoom="zoom" />
             <div class="dj-line dj-between dj-times">
@@ -136,18 +138,6 @@ function loadDrop(event) {
                 <DJCommand icon="halve" label="Halve" :disabled="!deck.loop" @click="engine.resizeLoop(deck, 0.5)" />
                 <DJCommand icon="double" label="Double" :disabled="!deck.loop" @click="engine.resizeLoop(deck, 2)" />
                 <DJCommand icon="close" label="Exit Loop" :disabled="!deck.loop" @click="engine.exitLoop(deck)" />
-            </div>
-        </section>
-        <section class="dj-subsection" :aria-label="`Deck ${deck.id} hot cues`">
-            <h3>Hot Cues</h3>
-            <div class="dj-eight">
-                <div v-for="(time, index) in deck.hotCues" :key="index" class="dj-cue">
-                    <button type="button" :disabled="!deck.duration" :aria-pressed="time != null"
-                        :aria-label="`Hot Cue ${index + 1}${time == null ? ' (empty)' : ' at ' + timeLabel(time)}`"
-                        @click="engine.hotCue(deck, index)" @contextmenu.prevent="engine.hotCue(deck, index, true)">{{ index + 1 }}</button>
-                    <DJCommand icon="close" :disabled="time == null" :label="`Remove Hot Cue ${index + 1}`"
-                        @click="engine.hotCue(deck, index, true)" />
-                </div>
             </div>
         </section>
         <details class="dj-subsection" :aria-disabled="!deck.analysis?.grid">

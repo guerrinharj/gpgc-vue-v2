@@ -83,19 +83,6 @@ function draw() {
             context.fillRect(x, center - bar, step - 1, bar * 2);
         }
     }
-    deck.hotCues.forEach((time, index) => {
-        if (time == null) return;
-        const x = Math.round(xTime(time));
-        if (x < 0 || x > width) return;
-        context.fillStyle = '#fff';
-        context.fillRect(x, 0, 1, height);
-        if (!overview) {
-            context.fillRect(x, 0, 13, 14);
-            context.fillStyle = '#000';
-            context.font = '11px "Times New Roman"';
-            context.fillText(String(index + 1), x + 4, 11);
-        }
-    });
     context.fillStyle = '#fff';
     context.fillRect(overview ? xTime(deck.time) : width / 2 - 1, 0, 2, height);
 }
@@ -144,7 +131,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => observer?.disconnect());
-watch(() => [props.deck.time, props.deck.analysis, props.deck.loop, props.deck.hotCues,
+watch(() => [props.deck.time, props.deck.analysis, props.deck.loop,
     props.deck.offset, props.deck.downbeat, props.zoom], draw, { flush: 'post' });
 </script>
 

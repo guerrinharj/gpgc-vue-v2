@@ -7,8 +7,6 @@ export const shortcuts = [
     ['S', 'Sync'],
     ['− / +', 'Nudge backward / forward'],
     ['L', 'Toggle a four-beat loop'],
-    ['1–8', 'Set or trigger Hot Cues'],
-    ['Shift + 1–8', 'Remove Hot Cues'],
     ['← / →', 'Move the crossfader'],
     ['0', 'Center the crossfader'],
     ['R', 'Start / stop recording'],
@@ -39,34 +37,30 @@ export function registerKeyboard(engine, recorder, selected) {
             return;
         }
         if (event.repeat && !['ArrowLeft', 'ArrowRight'].includes(event.code)) return;
-        const cue = /^Digit([1-8])$/.exec(event.code);
-        if (cue) engine.hotCue(deck, Number(cue[1]) - 1, event.shiftKey);
-        else {
-            switch (key) {
-                case 'a': selected.value = 'A'; break;
-                case 'b': selected.value = 'B'; break;
-                case ' ': void engine.toggle(deck); break;
-                case 'c': engine.cue(deck); break;
-                case 's': engine.sync(deck); break;
-                case 'l':
-                    if (deck.loop) engine.exitLoop(deck);
-                    else engine.beatLoop(deck, 4);
-                    break;
-                case 'r':
-                    if (recorder.active.value) recorder.stop();
-                    else void recorder.start();
-                    break;
-                case 'arrowleft':
-                case 'arrowright':
-                    engine.crossfader.value = clamp(engine.crossfader.value + (key === 'arrowleft' ? -0.05 : 0.05), -1, 1);
-                    engine.mixMaster();
-                    break;
-                case '0':
-                    engine.crossfader.value = 0;
-                    engine.mixMaster();
-                    break;
-                default: return;
-            }
+        switch (key) {
+            case 'a': selected.value = 'A'; break;
+            case 'b': selected.value = 'B'; break;
+            case ' ': void engine.toggle(deck); break;
+            case 'c': engine.cue(deck); break;
+            case 's': engine.sync(deck); break;
+            case 'l':
+                if (deck.loop) engine.exitLoop(deck);
+                else engine.beatLoop(deck, 4);
+                break;
+            case 'r':
+                if (recorder.active.value) recorder.stop();
+                else void recorder.start();
+                break;
+            case 'arrowleft':
+            case 'arrowright':
+                engine.crossfader.value = clamp(engine.crossfader.value + (key === 'arrowleft' ? -0.05 : 0.05), -1, 1);
+                engine.mixMaster();
+                break;
+            case '0':
+                engine.crossfader.value = 0;
+                engine.mixMaster();
+                break;
+            default: return;
         }
         event.preventDefault();
     }

@@ -116,6 +116,7 @@
 .dj-deck-info { display: flex; justify-content: space-between; gap: 8px; align-items: end; min-height: 74px; }
 .dj-deck-info > div:first-child { overflow-wrap: anywhere; min-width: 0; }
 .dj-deck-info p { margin-top: 4px; }
+.dj-deck-status { display: contents; }
 .dj-bpm { text-align: right; flex-shrink: 0; }
 .dj-bpm output { display: block; font-size: clamp(38px, 4.5vw, 72px); line-height: 0.84; letter-spacing: -0.06em; }
 .dj-bpm span { display: block; color: var(--dj-muted); margin-top: 6px; }
@@ -159,22 +160,43 @@
 }
 .dj-knob-control:has(:focus-visible) .dj-knob-dial { outline: 1px solid white; outline-offset: 3px; }
 .dj-knob-disabled { opacity: 0.46; }
-.dj-master-controls .dj-knob { width: 95px; }
 
 .dj-subsection { border-top: 1px solid #555; padding-top: 8px; }
 .dj-subsection > .dj-line + .dj-line { margin-top: 5px; }
 .dj-eight { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 5px 0; }
 .dj-eight button { min-width: 0; padding-inline: 3px; }
-.dj-cue { min-width: 0; display: grid; gap: 3px; }
-.dj-cue button:nth-child(2) { min-height: 24px; }
 
 .dj-mixer { display: grid; gap: 12px; }
 .dj-channel { padding: 10px; border: 1px solid #555; min-width: 0; }
 .dj-channel details { margin-top: 8px; }
 .dj-strip { display: grid; justify-items: center; min-width: 0; padding-bottom: 2px; }
 .dj-strip button { min-height: 24px; }
-.dj-master-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-.dj-master-controls label { display: block; }
+.dj-channel-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.dj-volume-fader {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 5px;
+    min-width: 58px;
+    text-align: center;
+}
+.dj-studio .dj-volume-fader output { float: none; margin: 0; }
+.dj-volume-fader-rail { position: relative; width: 32px; height: 104px; }
+.dj-studio .dj-volume-fader input {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 104px;
+    height: 32px;
+    margin: 0;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    touch-action: none;
+}
+.dj-studio .dj-volume-fader input::-webkit-slider-thumb { width: 9px; height: 22px; margin-top: -10px; }
+.dj-studio .dj-volume-fader input::-moz-range-thumb { width: 9px; height: 22px; }
+.dj-master-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px; align-items: center; }
+.dj-crossfader-scale { display: flex; justify-content: space-between; padding: 0 4px; }
+.dj-master-output { min-width: 105px; }
+.dj-master-output meter { margin-bottom: 0; }
 .dj-studio meter {
     width: 100%;
     display: block;
@@ -234,7 +256,32 @@
     .dj-studio { padding-inline: 12px; gap: 9px; }
     .dj-header { flex-direction: column; gap: 10px; padding-bottom: 2px; }
     .dj-recorder > p { text-align: left; }
-    .dj-decks, .dj-mixer-grid, .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .dj-mixer-grid, .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .dj-decks { gap: 6px; }
+    .dj-studio .dj-deck { padding: 7px; gap: 6px; }
+    @supports (grid-template-rows: subgrid) {
+        .dj-studio .dj-deck { grid-row: span 8; grid-template-rows: subgrid; }
+        .dj-deck-status { display: block; }
+    }
+    .dj-deck-info { display: grid; align-content: space-between; gap: 9px; min-height: 110px; }
+    .dj-deck-info h2 { font-size: clamp(17px, 4.6vw, 25px); }
+    .dj-deck-info p { font-size: 13px; }
+    .dj-deck .dj-bpm { text-align: left; }
+    .dj-deck .dj-bpm output { font-size: clamp(34px, 8.5vw, 52px); }
+    .dj-deck .dj-wave { height: 62px; }
+    .dj-deck .dj-wave--overview { height: 28px; }
+    .dj-deck .dj-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3px; font-size: 12px; }
+    .dj-deck .dj-times > span:last-child { text-align: right; }
+    .dj-deck-zoom { gap: 2px; flex-wrap: nowrap; }
+    .dj-studio .dj-deck-zoom button { min-width: 21px; min-height: 24px; }
+    .dj-deck-zoom output { min-width: 0; white-space: nowrap; }
+    .dj-deck .dj-knob-grid { justify-content: space-between; gap: 5px; }
+    .dj-deck .dj-knob { flex: 1; width: auto; min-width: 36px; font-size: 12px; }
+    .dj-deck .dj-knob-control { width: 36px; }
+    .dj-deck .dj-eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .dj-studio .dj-deck .dj-command { min-width: 29px; padding-inline: 5px; }
+    .dj-studio .dj-deck .dj-deck-zoom .dj-command { min-width: 20px; padding-inline: 3px; }
+    .dj-studio .dj-deck .dj-deck-label { font-size: 16px; padding-inline: 6px; }
     .dj-panel { padding: 10px; }
 
     .dj-shortcuts dl { grid-template-columns: 1fr; }
@@ -256,4 +303,6 @@
 @media (max-width: 380px) {
     .dj-knob-grid { gap: 8px; }
     .dj-master-controls { gap: 10px; }
+    .dj-deck .dj-times { grid-template-columns: 1fr 1fr; }
+    .dj-deck-zoom { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
 }
