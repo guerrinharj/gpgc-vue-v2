@@ -11,7 +11,6 @@ const props = defineProps({
     count: { type: Number, required: true },
 });
 const emit = defineEmits(['range']);
-const presets = [[60, 90], [90, 110], [110, 125], [125, 140], [140, 180]];
 const minText = ref(props.min);
 const maxText = ref(props.max);
 
@@ -61,9 +60,6 @@ function changeHandle(event, isMin) {
     change(adjusted, isMin);
 }
 
-function preset(low, high) {
-    emit('range', clamp(low, ...props.bounds), clamp(high, ...props.bounds));
-}
 </script>
 
 <template>
@@ -92,10 +88,6 @@ function preset(low, high) {
                 <input v-model="maxText" type="number" :min="min" :max="bounds[1]" step="any"
                     @input="editNumber($event, false)" @blur="editNumber($event, false, true)">
             </label>
-        </div>
-        <div class="dj-line">
-            <button v-for="[low, high] in presets" :key="low" type="button"
-                :disabled="high < bounds[0] || low > bounds[1]" @click="preset(low, high)">{{ low }}–{{ high }}</button>
         </div>
     </section>
 </template>

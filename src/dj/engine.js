@@ -87,7 +87,7 @@ export function createDJEngine() {
         hotCues: Array(8).fill(null),
         controls: reactive({
             gain: 0, high: 0, mid: 0, low: 0, kills: { high: false, mid: false, low: false },
-            volume: 0.8, filter: 0, echo: false, echoTime: 0.28, feedback: 0.3, wet: 0.25, reverb: 0,
+            volume: 0.8, filter: 0, echo: false, echoTime: 0.28, feedback: 0.3, wet: 0.25, reverbEnabled: false, reverb: 0.22,
             headphone: false,
         }),
     }));
@@ -176,7 +176,7 @@ export function createDJEngine() {
         param(context, channel.wet.gain, wet);
         param(context, channel.feedback.gain, controls.feedback);
         param(context, channel.echo.delayTime, controls.echoTime);
-        param(context, channel.room.gain, controls.reverb);
+        param(context, channel.room.gain, controls.reverbEnabled ? controls.reverb : 0);
         param(context, channel.cue.gain, monitoring.value && controls.headphone ? 1 : 0);
     }
 

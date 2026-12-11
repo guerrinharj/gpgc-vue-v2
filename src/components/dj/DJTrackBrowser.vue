@@ -1,6 +1,7 @@
 <script setup>
 /* global defineProps, defineEmits */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import DJCommand from './DJCommand.vue';
 import DJBpmRange from './DJBpmRange.vue';
 import { matchTempo, probeDuration, timeLabel } from '@/dj/catalog';
 
@@ -89,19 +90,19 @@ function drag(event, track) {
 </script>
 
 <template>
-    <section class="dj-panel dj-archive" aria-labelledby="dj-archive-title">
-        <h2 id="dj-archive-title">The Archive</h2>
+    <section class="dj-panel dj-archive" aria-labelledby="dj-tracks-title">
+        <h2 id="dj-tracks-title">Tracks</h2>
         <p v-if="loading" role="status">Loading the catalog…</p>
         <div v-else-if="error" class="dj-line">
             <p role="status">{{ error }}</p>
-            <button type="button" @click="emit('retry')">Retry</button>
+            <DJCommand icon="reset" label="Retry loading tracks" @click="emit('retry')" />
         </div>
         <template v-else>
             <div class="dj-archive-filters">
                 <DJBpmRange :values="bpmValues" :bounds="bounds" :min="range[0]" :max="range[1]"
                     :count="results.length" @range="(low, high) => limits = [low, high]" />
                 <section class="dj-search">
-                    <label>Search The Archive
+                    <label>Search Tracks
                         <input v-model="query" type="search" placeholder="Track, artist or release">
                     </label>
                     <div class="dj-line">
@@ -124,7 +125,7 @@ function drag(event, track) {
                     <div class="dj-line">
                         <label>Tolerance ± <input v-model.number="tolerance" type="number" min="0" max="50" step="0.5"> %</label>
                         <label><input v-model="halfDouble" type="checkbox"> Half/Double BPM</label>
-                        <button type="button" @click="reset">Reset Filters</button>
+                        <DJCommand icon="reset" label="Reset Filters" @click="reset" />
                     </div>
                     <p v-if="!reference && (compatible || sort === 'proximity')" role="status">Load a track in the reference deck to compare BPMs.</p>
                 </section>
@@ -138,14 +139,13 @@ function drag(event, track) {
                             <td>{{ track.year || '—' }}</td><td>{{ track.bpm?.toFixed(1) || '—' }}</td>
                             <td>
                                 <template v-if="track.duration">{{ timeLabel(track.duration) }}</template>
-                                <button v-else type="button" :disabled="durationTrack === track.id"
-                                    :aria-label="`Check duration of ${track.name}`" @click="checkDuration(track)">
-                                    {{ durationTrack === track.id ? 'Loading…' : durationError === track.id ? 'Retry' : 'Check' }}
-                                </button>
+                                <DJCommand v-else :icon="durationError === track.id ? 'reset' : 'duration'" :disabled="durationTrack === track.id"
+                                    :label="`${durationTrack === track.id ? 'Loading' : durationError === track.id ? 'Retry' : 'Check'} duration of ${track.name}`"
+                                    @click="checkDuration(track)" />
                             </td>
                             <td><div class="dj-line dj-load-buttons">
-                                <button v-for="id in ['A', 'B']" :key="id" type="button" :aria-label="`Load ${track.name} to Deck ${id}`"
-                                    @click="emit('load', id, track)">{{ id }}</button>
+                                <DJCommand v-for="id in ['A', 'B']" :key="id" icon="load" :label="`Load ${track.name} to Deck ${id}`"
+                                    @click="emit('load', id, track)">{{ id }}</DJCommand>
                             </div></td>
                         </tr>
                         <tr v-if="!visible.length"><td colspan="7">No tracks match these filters.</td></tr>
@@ -153,9 +153,9 @@ function drag(event, track) {
                 </table>
             </div>
             <div v-if="pages > 1" class="dj-line dj-pagination">
-                <button type="button" :disabled="page === 1" @click="page--">Previous</button>
+                <DJCommand icon="previous" label="Previous page" :disabled="page === 1" @click="page--" />
                 <span>Page {{ page }} of {{ pages }}</span>
-                <button type="button" :disabled="page === pages" @click="page++">Next</button>
+                <DJCommand icon="next" label="Next page" :disabled="page === pages" @click="page++" />
             </div>
         </template>
     </section>

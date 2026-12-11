@@ -1,5 +1,6 @@
 <script setup>
 /* global defineProps */
+import DJCommand from './DJCommand.vue';
 import { timeLabel } from '@/dj/catalog';
 defineProps({ recorder: { type: Object, required: true } });
 </script>
@@ -7,15 +8,15 @@ defineProps({ recorder: { type: Object, required: true } });
 <template>
     <div class="dj-recorder">
         <div class="dj-line">
-            <button type="button" :disabled="recorder.active.value" :aria-pressed="recorder.status.value === 'Recording'" @click="recorder.start()">REC</button>
-            <button type="button" :disabled="recorder.status.value !== 'Recording'" @click="recorder.stop()">STOP</button>
+            <DJCommand icon="record" label="Record Set" :disabled="recorder.active.value" :aria-pressed="recorder.status.value === 'Recording'" @click="recorder.start()" />
+            <DJCommand icon="stop" label="Stop Recording" :disabled="recorder.status.value !== 'Recording'" @click="recorder.stop()" />
             <output class="dj-recording-clock" aria-label="Recording timer">{{ timeLabel(recorder.elapsed.value) }}</output>
             <select v-if="recorder.formats.length" aria-label="Recording format" :disabled="recorder.active.value"
                 :value="recorder.preference.value" @change="recorder.chooseFormat($event.target.value)">
                 <option value="wav">WAV</option>
                 <option v-for="option in recorder.formats" :key="option.extension" :value="option.extension">{{ option.label }}</option>
             </select>
-            <button type="button" :disabled="!recorder.preview.value" @click="recorder.getFile()">Download Set</button>
+            <DJCommand icon="download" label="Download Set" :disabled="!recorder.preview.value" @click="recorder.getFile()" />
         </div>
         <p role="status">{{ recorder.error.value || recorder.status.value }}</p>
         <details v-if="recorder.preview.value" class="dj-subsection" open>
@@ -24,8 +25,8 @@ defineProps({ recorder: { type: Object, required: true } });
             <p>Duration {{ timeLabel(recorder.elapsed.value) }} · {{ recorder.format.value.toUpperCase() }}</p>
             <audio :src="recorder.preview.value" controls preload="metadata" aria-label="Recorded set preview"></audio>
             <div class="dj-line">
-                <button type="button" @click="recorder.getTracklist()">Download Tracklist</button>
-                <button type="button" @click="recorder.discard()">Discard Recording</button>
+                <DJCommand icon="tracklist" label="Download Tracklist" @click="recorder.getTracklist()" />
+                <DJCommand icon="discard" label="Discard Recording" @click="recorder.discard()" />
             </div>
             <h3>Tracklist</h3>
             <ul v-if="recorder.tracklist.value.length">

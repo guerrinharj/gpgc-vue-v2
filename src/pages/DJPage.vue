@@ -5,7 +5,6 @@ import DJDeck from '@/components/dj/DJDeck.vue';
 import DJMixer from '@/components/dj/DJMixer.vue';
 import DJRecorder from '@/components/dj/DJRecorder.vue';
 import DJTrackBrowser from '@/components/dj/DJTrackBrowser.vue';
-import DJWaveform from '@/components/dj/DJWaveform.vue';
 import { createDJEngine } from '@/dj/engine';
 import { createDJRecorder } from '@/dj/recorder';
 import { fetchCatalog } from '@/dj/catalog';
@@ -17,7 +16,6 @@ const recorder = createDJRecorder(engine);
 const tracks = ref([]);
 const loading = ref(true);
 const catalogError = ref('');
-const zoom = ref(16);
 const selected = ref('A');
 let catalogRequest;
 let animation;
@@ -43,13 +41,6 @@ function load(id, track) {
     if (!track) return;
     selected.value = id;
     void engine.load(engine.decks.find(deck => deck.id === id), track);
-}
-
-function focusDeck(id) {
-    selected.value = id;
-    const deck = document.getElementById(`dj-deck-${id}`);
-    deck?.querySelector('button')?.focus({ preventScroll: true });
-    deck?.scrollIntoView({ block: 'start' });
 }
 
 function frame() {
@@ -98,27 +89,6 @@ onBeforeUnmount(() => {
             <h1>GPGC<span>/DJ</span></h1>
             <DJRecorder :recorder="recorder" />
         </header>
-        <section class="dj-waveforms dj-panel" aria-labelledby="dj-waveforms-title">
-            <div class="dj-line dj-between">
-                <h2 id="dj-waveforms-title">Waveforms</h2>
-                <label class="dj-zoom">Zoom
-                    <select v-model.number="zoom" aria-label="Waveform zoom">
-                        <option :value="8">8 beats</option>
-                        <option :value="16">16 beats</option>
-                        <option :value="32">32 beats</option>
-                        <option :value="64">64 beats</option>
-                    </select>
-                </label>
-            </div>
-            <div v-for="deck in engine.decks" :key="deck.id" class="dj-wave-row">
-                <button type="button" class="dj-wave-deck" :aria-label="`Go to Deck ${deck.id}`"
-                    @click="focusDeck(deck.id)">{{ deck.id }}</button>
-                <DJWaveform :deck="deck" :engine="engine" :zoom="zoom" />
-                <button type="button" class="dj-wave-play" :disabled="!deck.duration"
-                    :aria-label="`${deck.playing ? 'Pause' : 'Play'} Deck ${deck.id}`"
-                    @click="selected = deck.id; engine.toggle(deck)">{{ deck.playing ? 'Ⅱ' : '▶' }}</button>
-            </div>
-        </section>
         <div class="dj-decks">
             <DJDeck v-for="deck in engine.decks" :key="deck.id" :deck="deck" :engine="engine"
                 :selected="selected === deck.id" @select="selected = deck.id"

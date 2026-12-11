@@ -1,6 +1,7 @@
 <script setup>
 /* global defineProps */
 import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { timeLabel } from '@/dj/catalog';
 import { clamp, modulo } from '@/dj/grid';
 
 const props = defineProps({
@@ -125,6 +126,16 @@ function seek(event) {
     engine.seek(deck, time);
 }
 
+function seekWithKeyboard(event) {
+    const { deck, engine } = props;
+    if (!deck.duration) return;
+    const positions = { Home: 0, End: deck.duration, ArrowLeft: deck.time - 5, ArrowRight: deck.time + 5 };
+    if (!(event.key in positions)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    engine.seek(deck, positions[event.key]);
+}
+
 onMounted(() => {
     context = canvas.value.getContext('2d');
     observer = new ResizeObserver(resize);
@@ -139,5 +150,10 @@ watch(() => [props.deck.time, props.deck.analysis, props.deck.loop, props.deck.h
 
 <template>
     <canvas ref="canvas" :class="['dj-wave', { 'dj-wave--overview': overview }]"
-        :aria-label="`Deck ${deck.id} ${overview ? 'overview' : 'beat waveform'}`" @click="seek" />
+        :role="overview ? 'slider' : 'img'" :tabindex="overview && deck.duration ? 0 : undefined"
+        :aria-label="`Deck ${deck.id} ${overview ? 'playback position' : 'beat waveform'}`"
+        :aria-valuemin="overview ? 0 : undefined" :aria-valuemax="overview ? deck.duration : undefined"
+        :aria-valuenow="overview ? deck.time : undefined" :aria-valuetext="overview ? timeLabel(deck.time) : undefined"
+        :aria-disabled="overview && !deck.duration ? true : undefined"
+        @click="seek" @keydown="overview && seekWithKeyboard($event)" />
 </template>

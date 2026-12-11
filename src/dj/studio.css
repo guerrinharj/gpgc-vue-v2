@@ -102,13 +102,12 @@
 .dj-studio input[type="range"]::-moz-range-thumb { width: 9px; height: 14px; border: 0; border-radius: 0; background: #fff; }
 .dj-studio label output { float: right; color: var(--dj-muted); margin-left: 5px; }
 
-.dj-waveforms { display: grid; gap: 6px; }
-.dj-wave-row { display: grid; grid-template-columns: 25px minmax(0, 1fr); align-items: stretch; }
-.dj-studio .dj-wave-deck { border-color: #555; border-right: 0; padding: 0; }
-.dj-studio .dj-wave-play { display: none; }
-.dj-wave { display: block; width: 100%; height: clamp(55px, 8.3vw, 125px); border: 1px solid #555; cursor: crosshair; }
-.dj-wave--overview { height: 37px; }
-.dj-zoom { white-space: nowrap; }
+.dj-deck-waveforms { display: grid; gap: 3px; }
+.dj-wave { display: block; width: 100%; height: clamp(75px, 9vw, 135px); border: 1px solid #555; cursor: crosshair; }
+.dj-wave--overview { height: 35px; }
+.dj-deck-zoom { gap: 7px; }
+.dj-studio .dj-deck-zoom button { min-width: 29px; min-height: 26px; padding-inline: 4px; }
+.dj-deck-zoom output { min-width: 6ch; text-align: center; }
 
 .dj-decks, .dj-mixer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .dj-deck { scroll-margin-top: 10px; display: grid; align-content: start; gap: 9px; }
@@ -120,10 +119,47 @@
 .dj-bpm { text-align: right; flex-shrink: 0; }
 .dj-bpm output { display: block; font-size: clamp(38px, 4.5vw, 72px); line-height: 0.84; letter-spacing: -0.06em; }
 .dj-bpm span { display: block; color: var(--dj-muted); margin-top: 6px; }
-.dj-studio .dj-progress { margin: -5px 0 0; }
-.dj-transport > button:first-child { min-width: 60px; }
-.dj-slider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; }
-.dj-slider-grid label { display: block; }
+.dj-studio .dj-command { min-width: 34px; gap: 4px; }
+.dj-command svg { width: 0.9em; height: 0.9em; flex-shrink: 0; }
+.dj-transport { padding-block: 3px; }
+.dj-studio .dj-transport > button:first-child { min-width: 46px; }
+.dj-knob-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; }
+.dj-knob {
+    display: grid;
+    width: 73px;
+    min-height: 78px;
+    grid-template-rows: auto 36px auto;
+    justify-items: center;
+    align-content: start;
+    gap: 3px;
+    text-align: center;
+    line-height: 1.05;
+}
+.dj-knob > span:first-child { min-height: 2.1em; display: grid; align-content: end; }
+.dj-studio .dj-knob output { float: none; margin: 0; font-variant-numeric: tabular-nums; }
+.dj-knob-control { display: grid; place-items: center; position: relative; width: 42px; height: 36px; cursor: ns-resize; touch-action: none; }
+.dj-knob-dial {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #aaa;
+    border-radius: 50%;
+    transform: rotate(var(--knob-angle));
+    display: grid;
+    justify-items: center;
+}
+.dj-knob-dial::before { content: ''; width: 2px; height: 9px; margin-top: 2px; background: #fff; }
+.dj-studio .dj-knob-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    height: 100%;
+    opacity: 0 !important; /* Keep the native range hidden through the site's hover styles. */
+    pointer-events: none;
+}
+.dj-knob-control:has(:focus-visible) .dj-knob-dial { outline: 1px solid white; outline-offset: 3px; }
+.dj-knob-disabled { opacity: 0.46; }
+.dj-master-controls .dj-knob { width: 95px; }
+
 .dj-subsection { border-top: 1px solid #555; padding-top: 8px; }
 .dj-subsection > .dj-line + .dj-line { margin-top: 5px; }
 .dj-eight { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 5px 0; }
@@ -134,7 +170,7 @@
 .dj-mixer { display: grid; gap: 12px; }
 .dj-channel { padding: 10px; border: 1px solid #555; min-width: 0; }
 .dj-channel details { margin-top: 8px; }
-.dj-strip { min-width: 0; padding-bottom: 2px; }
+.dj-strip { display: grid; justify-items: center; min-width: 0; padding-bottom: 2px; }
 .dj-strip button { min-height: 24px; }
 .dj-master-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 .dj-master-controls label { display: block; }
@@ -199,9 +235,6 @@
     .dj-recorder > p { text-align: left; }
     .dj-decks, .dj-mixer-grid, .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
     .dj-panel { padding: 10px; }
-    .dj-wave-row { grid-template-columns: 29px minmax(0, 1fr) 35px; }
-    .dj-studio .dj-wave-play { display: inline-flex; border-color: #555; border-left: 0; padding: 0; }
-    .dj-studio .dj-slider-grid label output { float: none; display: block; margin-left: 0; }
 
     .dj-shortcuts dl { grid-template-columns: 1fr; }
     .dj-app .spatial-nav ul { justify-content: space-between; gap: 6px 9px; }
@@ -220,6 +253,6 @@
 }
 
 @media (max-width: 380px) {
-    .dj-slider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dj-knob-grid { gap: 8px; }
     .dj-master-controls { gap: 10px; }
 }
