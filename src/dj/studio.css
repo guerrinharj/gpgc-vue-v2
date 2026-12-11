@@ -1,0 +1,225 @@
+.dj-app .spatial-nav {
+    background: #000;
+    border-top: 1px solid #444;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 11px 3vw;
+}
+.dj-app .spatial-nav ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 21px;
+}
+.dj-app .create-bar { margin: 0; }
+
+.dj-studio {
+    padding: clamp(16px, 2.6vw, 42px) 3vw 94px;
+    letter-spacing: 0;
+    font-size: 15px;
+    line-height: 1.25;
+    display: grid;
+    gap: 13px;
+    --dj-line: #777;
+    --dj-muted: #b8b8b8;
+}
+
+.dj-studio :is(h1, h2, h3, p, ul, dl) { margin: 0; }
+.dj-studio h1 {
+    font-size: clamp(56px, 8vw, 132px);
+    line-height: 0.9;
+    font-weight: 600;
+    letter-spacing: -0.095em;
+}
+.dj-studio h1 span { font-weight: 400; padding-left: 0.05em; }
+.dj-studio h2 { font-size: clamp(23px, 2.7vw, 42px); font-weight: 500; letter-spacing: -0.045em; line-height: 1; }
+.dj-studio h3, .dj-studio summary { font-size: 17px; font-weight: 600; }
+.dj-studio p { color: var(--dj-muted); }
+.dj-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 6px 0 13px; }
+.dj-recorder { display: grid; gap: 5px; min-width: 0; }
+.dj-recorder > p { text-align: right; }
+.dj-recorder audio { display: block; width: min(100%, 310px); }
+.dj-recorder details > :not(summary) { margin-top: 7px; }
+.dj-recorder ul { padding-left: 22px; max-height: 170px; overflow: auto; }
+.dj-recording-clock, .dj-times, .dj-bpm, .dj-track-table { font-variant-numeric: tabular-nums lining-nums; }
+.dj-recording-clock { min-width: 4ch; font-size: 19px; }
+.dj-panel { border: 1px solid var(--dj-line); min-width: 0; padding: 13px; }
+.dj-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.dj-between { justify-content: space-between; }
+
+.dj-studio :is(button, select, input:not([type="range"], [type="checkbox"])) {
+    min-height: 30px;
+    border: 1px solid var(--dj-line);
+    border-radius: 0;
+    background: #000;
+    color: #fff;
+    padding: 4px 9px;
+    box-sizing: border-box;
+}
+.dj-studio button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1;
+    white-space: nowrap;
+}
+.dj-studio button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+.dj-studio :disabled { opacity: 0.46; cursor: default; }
+.dj-studio :is(a, button, select, input, summary, [tabindex]):focus-visible {
+    outline: 1px solid #fff;
+    outline-offset: 2px;
+}
+.dj-studio input[type="checkbox"] { accent-color: white; }
+.dj-studio summary { cursor: pointer; }
+.dj-studio summary + * { margin-top: 9px; }
+.dj-studio input[type="range"] {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    margin: 3px 0;
+    height: 18px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    cursor: pointer;
+}
+.dj-studio input[type="range"]::-webkit-slider-runnable-track { height: 1px; background: #9a9a9a; }
+.dj-studio input[type="range"]::-moz-range-track { height: 1px; background: #9a9a9a; }
+.dj-studio input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-radius: 0;
+    width: 9px;
+    height: 14px;
+    margin-top: -6px;
+    background: #fff;
+}
+.dj-studio input[type="range"]::-moz-range-thumb { width: 9px; height: 14px; border: 0; border-radius: 0; background: #fff; }
+.dj-studio label output { float: right; color: var(--dj-muted); margin-left: 5px; }
+
+.dj-waveforms { display: grid; gap: 6px; }
+.dj-wave-row { display: grid; grid-template-columns: 25px minmax(0, 1fr); align-items: stretch; }
+.dj-studio .dj-wave-deck { border-color: #555; border-right: 0; padding: 0; }
+.dj-studio .dj-wave-play { display: none; }
+.dj-wave { display: block; width: 100%; height: clamp(55px, 8.3vw, 125px); border: 1px solid #555; cursor: crosshair; }
+.dj-wave--overview { height: 37px; }
+.dj-zoom { white-space: nowrap; }
+
+.dj-decks, .dj-mixer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.dj-deck { scroll-margin-top: 10px; display: grid; align-content: start; gap: 9px; }
+.dj-deck.dj-selected { border-color: #fff; }
+.dj-deck-label { font-size: 18px; letter-spacing: 0.025em; }
+.dj-deck-info { display: flex; justify-content: space-between; gap: 8px; align-items: end; min-height: 74px; }
+.dj-deck-info > div:first-child { overflow-wrap: anywhere; min-width: 0; }
+.dj-deck-info p { margin-top: 4px; }
+.dj-bpm { text-align: right; flex-shrink: 0; }
+.dj-bpm output { display: block; font-size: clamp(38px, 4.5vw, 72px); line-height: 0.84; letter-spacing: -0.06em; }
+.dj-bpm span { display: block; color: var(--dj-muted); margin-top: 6px; }
+.dj-studio .dj-progress { margin: -5px 0 0; }
+.dj-transport > button:first-child { min-width: 60px; }
+.dj-slider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; }
+.dj-slider-grid label { display: block; }
+.dj-subsection { border-top: 1px solid #555; padding-top: 8px; }
+.dj-subsection > .dj-line + .dj-line { margin-top: 5px; }
+.dj-eight { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 5px 0; }
+.dj-eight button { min-width: 0; padding-inline: 3px; }
+.dj-cue { min-width: 0; display: grid; gap: 3px; }
+.dj-cue button:nth-child(2) { min-height: 24px; }
+
+.dj-mixer { display: grid; gap: 12px; }
+.dj-channel { padding: 10px; border: 1px solid #555; min-width: 0; }
+.dj-channel details { margin-top: 8px; }
+.dj-strip { min-width: 0; padding-bottom: 2px; }
+.dj-strip button { min-height: 24px; }
+.dj-master-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.dj-master-controls label { display: block; }
+.dj-studio meter {
+    width: 100%;
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    height: 7px;
+    border: 1px solid #777;
+    margin: 6px 0 11px;
+    background: #000;
+}
+.dj-studio meter::-webkit-meter-bar { background: #000; height: 100%; border: 0; border-radius: 0; }
+.dj-studio meter::-webkit-meter-optimum-value { background: #fff; border-radius: 0; }
+.dj-studio meter::-moz-meter-bar { background: #fff; }
+
+.dj-archive { display: grid; gap: 12px; }
+.dj-archive-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 16px; }
+.dj-search { display: grid; align-content: start; gap: 9px; }
+.dj-search input[type="search"] { display: block; width: 100%; margin-top: 4px; }
+.dj-search input[type="number"], .dj-range-fields input { width: 70px; }
+.dj-search select { max-width: 100%; }
+.dj-histogram { display: flex; align-items: end; gap: 3px; height: 56px; margin: 4px 4px 0; }
+.dj-bin { flex: 1; background: #676767; }
+.dj-bin.in-range { background: #fff; }
+.dj-dual-range { position: relative; height: 22px; }
+.dj-dual-range::before, .dj-dual-range::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    height: 1px;
+    left: 4px;
+    right: 4px;
+    background: #6a6a6a;
+}
+.dj-dual-range::after { left: var(--range-left); right: calc(100% - var(--range-right)); background: #fff; }
+.dj-studio .dj-dual-range input { position: absolute; inset: 1px 0 0; margin: 0; pointer-events: none; z-index: 1; }
+.dj-studio .dj-dual-range input.range-front, .dj-studio .dj-dual-range input:focus { z-index: 2; }
+.dj-studio .dj-dual-range input::-webkit-slider-runnable-track { background: transparent; }
+.dj-studio .dj-dual-range input::-moz-range-track { background: transparent; }
+.dj-studio .dj-dual-range input::-webkit-slider-thumb { pointer-events: auto; width: 12px; }
+.dj-studio .dj-dual-range input::-moz-range-thumb { pointer-events: auto; width: 12px; }
+.dj-range-fields { margin: 4px 0 7px; }
+.dj-track-table { overflow-x: auto; }
+.dj-track-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.dj-track-table th, .dj-track-table td { padding: 7px 8px; border-bottom: 1px solid #555; }
+.dj-track-table th { border-top: 1px solid #555; }
+.dj-track-table td:first-child { min-width: 125px; }
+.dj-track-table td:nth-child(2), .dj-track-table td:nth-child(3) { min-width: 105px; }
+.dj-load-buttons { flex-wrap: nowrap; }
+.dj-pagination { justify-content: center; }
+.dj-shortcuts dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.dj-shortcuts dl > div { display: flex; gap: 12px; }
+.dj-shortcuts dt { min-width: 105px; }
+.dj-shortcuts dd { margin: 0; }
+.dj-shortcuts kbd { font-family: inherit; border: 1px solid #555; padding: 2px 5px; }
+
+@media (max-width: 760px) {
+    .dj-studio { padding-inline: 12px; gap: 9px; }
+    .dj-header { flex-direction: column; gap: 10px; padding-bottom: 2px; }
+    .dj-recorder > p { text-align: left; }
+    .dj-decks, .dj-mixer-grid, .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .dj-panel { padding: 10px; }
+    .dj-wave-row { grid-template-columns: 29px minmax(0, 1fr) 35px; }
+    .dj-studio .dj-wave-play { display: inline-flex; border-color: #555; border-left: 0; padding: 0; }
+    .dj-studio .dj-slider-grid label output { float: none; display: block; margin-left: 0; }
+
+    .dj-shortcuts dl { grid-template-columns: 1fr; }
+    .dj-app .spatial-nav ul { justify-content: space-between; gap: 6px 9px; }
+    .dj-app .spatial-nav a { font-size: clamp(14px, 3.8vw, 17px); }
+    .dj-track-table table { display: block; }
+    .dj-track-table tbody { display: grid; }
+    .dj-track-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dj-track-table tr { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #555; }
+    .dj-track-table td { border: 0; padding: 0; overflow-wrap: anywhere; }
+    .dj-track-table td:first-child { grid-column: 1 / 4; font-weight: 600; }
+    .dj-track-table td:nth-child(2) { grid-column: 1 / 4; }
+    .dj-track-table td:nth-child(3) { grid-column: 1 / 4; color: var(--dj-muted); }
+    .dj-track-table td:nth-child(5):not(:empty)::after { content: ' BPM'; }
+    .dj-track-table td:last-child:not([colspan]) { grid-column: 4; grid-row: 1 / span 4; }
+    .dj-track-table td[colspan] { grid-column: 1 / -1; }
+}
+
+@media (max-width: 380px) {
+    .dj-slider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dj-master-controls { gap: 10px; }
+}

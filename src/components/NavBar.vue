@@ -26,6 +26,8 @@
                 </router-link>
             </li>
 
+            <li><router-link to="/dj">DJ</router-link></li>
+
             <li>
                 <router-link to="/about">
                     About

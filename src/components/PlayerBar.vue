@@ -419,6 +419,7 @@
                             class="tool-content looper-content"
                         >
                             <TheLooper
+                                :suspended="suspended"
                                 ref="looperRef"
                                 :audio-element="audioRef"
                                 :source-url="currentTrack?.url || ''"
@@ -494,7 +495,8 @@ export default {
         TheLooper,
         ThePerformanceRecorder,
     },
-    setup() {
+    props: { suspended: Boolean },
+    setup(props) {
         const playerScene = ref(null);
         const playerSolid = ref(null);
         const trackPointer = window.matchMedia(
@@ -856,7 +858,7 @@ Number.isFinite(value) && value > 0
             playing.value = false;
         }
         async function play() {
-            if (!currentTrack.value?.url || !audioRef.value) {
+            if (props.suspended || !currentTrack.value?.url || !audioRef.value) {
                 return;
             }
             if (loopActive.value) {
@@ -866,6 +868,7 @@ Number.isFinite(value) && value > 0
             audioError.value = '';
             try {
                 await audioContext.value?.resume();
+                if (props.suspended) return;
                 await audioRef.value.play();
                 playing.value = true;
             } catch (error) {
@@ -961,6 +964,7 @@ Number.isFinite(value) && value > 0
             applyPlaybackRate();
         }
         function ensureAudioGraph() {
+            if (props.suspended) return null;
             if (graph) {
                 return graph;
             }
@@ -1098,6 +1102,15 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
             vinylMode.value = true;
             updateEffects();
         }
+        watch(() => props.suspended, suspended => {
+            if (!suspended) {
+                if (!graph) updateEffects();
+                return;
+            }
+            playerScene.value?.querySelectorAll('audio').forEach(audio => audio.pause());
+            looperRef.value?.pauseLoop();
+            void audioContext.value?.suspend().catch(() => {});
+        }, { flush: 'sync' });
         onMounted(() => {
             ensureAudioGraph();
             updateEffects();
