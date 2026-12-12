@@ -89,12 +89,12 @@ onBeforeUnmount(() => {
             <h1>GPGC<span>/DJ</span></h1>
             <DJRecorder :recorder="recorder" />
         </header>
-        <div class="dj-decks">
+        <div class="dj-console">
             <DJDeck v-for="deck in engine.decks" :key="deck.id" :deck="deck" :engine="engine"
                 :selected="selected === deck.id" @select="selected = deck.id"
                 @drop-track="id => load(deck.id, tracks.find(track => track.id === id))" />
+            <DJMixer :engine="engine" />
         </div>
-        <DJMixer :engine="engine" />
         <DJTrackBrowser :engine="engine" :tracks="tracks" :loading="loading" :error="catalogError"
             @load="load" @retry="loadCatalog" />
         <details class="dj-panel dj-shortcuts">
