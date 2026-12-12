@@ -30,6 +30,7 @@ const routes = [
     spatial('/soundtracks', 'soundtracks'),
     spatial('/soundtracks/:slug', 'soundtracks'),
     spatial('/about', 'about'),
+    { path: '/dj', component: () => import('@/pages/DJPage.vue'), meta: { dj: true } },
     { path: '/discos', component: DiscosPage },
     { path: '/login', component: LoginPage },
     { path: '/create-release', component: CreateReleasePage, meta: { requiresAuth: true } },

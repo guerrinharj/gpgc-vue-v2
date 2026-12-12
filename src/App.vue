@@ -1,9 +1,9 @@
 <template>
-    <div id="app" :class="{ 'spatial-app': isSpatialRoute, 'admin-app': !isSpatialRoute }">
+    <div id="app" :class="{ 'spatial-app': isSpatialRoute, 'admin-app': !isSpatialRoute && !isDJ, 'dj-app': isDJ }">
         <NavBar />
         <CreateBar />
         <router-view />
-        <PlayerBar />
+        <PlayerBar v-show="!isDJ" :suspended="isDJ" />
     </div>
 </template>
 
@@ -28,7 +28,8 @@ export default {
             requested: ref(true),
             enabled: ref(false),
         });
-        return { isSpatialRoute };
+        const isDJ = computed(() => Boolean(route.meta.dj));
+        return { isSpatialRoute, isDJ };
     },
 };
 </script>

@@ -475,6 +475,7 @@ export default {
             type: String,
             default: '',
         },
+        suspended: Boolean,
         stemSourceUrl: { type: String, default: '' },
         stemName: { type: String, default: '' },
         trackName: {
@@ -1070,7 +1071,7 @@ Number(end.value) || maximum,
             pitchSemitones.value = 0;
         }
         function onKeyDown(event) {
-            if (!canTranspose.value) {
+            if (props.suspended || !canTranspose.value) {
                 return;
             }
             if (
@@ -1445,6 +1446,7 @@ selectedDirection === 'pingpong'
 controller.signal
             );
             if (
+props.suspended ||
 controller.signal.aborted ||
 requestId !== playbackRequestId
             ) {
@@ -1468,6 +1470,7 @@ requestId !== playbackRequestId
             );
             await context.resume();
             if (
+props.suspended ||
 controller.signal.aborted ||
 requestId !== playbackRequestId
             ) {
@@ -1483,7 +1486,7 @@ requestId !== playbackRequestId
             startBufferSource(buffer);
         }
         async function startLoop() {
-            if (!hasTrack.value) {
+            if (props.suspended || !hasTrack.value) {
                 return;
             }
             if (loopEnabled.value) {
@@ -1538,6 +1541,7 @@ requestId !== playbackRequestId
         }
         async function resumeLoop() {
             if (
+                props.suspended ||
                 !loopEnabled.value ||
                 loopPlaying.value
             ) {
@@ -1560,7 +1564,7 @@ requestId !== playbackRequestId
                     playbackDirection
                 );
                 await props.audioContext.resume();
-                if (loopEnabled.value) {
+                if (!props.suspended && loopEnabled.value) {
                     startBufferSource(
                         buffer,
                         playbackOffset
@@ -2169,6 +2173,9 @@ value.charCodeAt(index)
                     void startLoop();
                 }
             }
+        });
+        watch(() => props.suspended, suspended => {
+            if (suspended && preparing.value) stopLoop();
         });
         onMounted(() => {
             if (activeSourceUrl.value) {
