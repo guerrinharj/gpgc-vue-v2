@@ -32,11 +32,18 @@
     font-weight: 600;
     letter-spacing: -0.095em;
 }
-.dj-studio h1 span { font-weight: 400; padding-left: 0.05em; }
 .dj-studio h2 { font-size: clamp(23px, 2.7vw, 42px); font-weight: 500; letter-spacing: -0.045em; line-height: 1; }
 .dj-studio h3, .dj-studio summary { font-size: 17px; font-weight: 600; }
 .dj-studio p { color: var(--dj-muted); }
-.dj-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 6px 0 13px; }
+.dj-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    padding: 6px 0 13px;
+}
+.dj-header-controls { display: flex; align-items: start; gap: 12px; min-width: 0; }
+#dj-header-crossfader { grid-column: 1 / -1; }
 .dj-recorder { display: grid; gap: 5px; min-width: 0; }
 .dj-recorder > p { text-align: right; }
 .dj-recorder audio { display: block; width: min(100%, 310px); }
@@ -151,6 +158,8 @@
     justify-items: center;
 }
 .dj-knob-dial::before { content: ''; width: 2px; height: 9px; margin-top: 2px; background: #fff; }
+.dj-knob-gain .dj-knob-dial { background: #fff; border-color: #fff; }
+.dj-knob-gain .dj-knob-dial::before { background: #000; }
 .dj-studio .dj-knob-input {
     position: absolute;
     inset: 0;
@@ -172,21 +181,33 @@
 .dj-channel details { margin-top: 8px; }
 .dj-strip { display: grid; justify-items: center; min-width: 0; padding-bottom: 2px; }
 .dj-strip button { min-height: 24px; }
-.dj-channel-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-.dj-volume-fader {
+.dj-channel-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.dj-eq-stack { display: grid; grid-area: 2 / 1; gap: 2px; justify-items: center; }
+.dj-eq-stack .dj-strip {
     display: grid;
-    align-content: start;
-    justify-items: center;
-    gap: 5px;
-    min-width: 58px;
-    text-align: center;
+    grid-template-columns: minmax(0, 1fr) 30px;
+    align-items: center;
+    width: min(100%, 128px);
 }
-.dj-studio .dj-volume-fader output { float: none; margin: 0; }
-.dj-volume-fader-rail { position: relative; width: 32px; height: 104px; }
+
+.dj-studio .dj-eq-stack .dj-command { min-width: 28px; padding-inline: 4px; }
+.dj-channel-fx { grid-column: 1 / -1; }
+.dj-volume-fader { display: contents; }
+.dj-volume-fader > :first-child, .dj-studio .dj-volume-fader output { justify-self: center; font-size: 12px; }
+.dj-volume-fader > :first-child { grid-area: 1 / 2; }
+.dj-studio .dj-volume-fader output { grid-area: 3 / 2; float: none; margin: 0; }
+.dj-volume-fader-rail {
+    grid-area: 2 / 2;
+    justify-self: center;
+    position: relative;
+    width: 32px;
+    min-height: 80px;
+    container-type: size;
+}
 .dj-studio .dj-volume-fader input {
     position: absolute;
     inset: 50% auto auto 50%;
-    width: 104px;
+    width: 100cqh;
     height: 32px;
     margin: 0;
     transform: translate(-50%, -50%) rotate(-90deg);
@@ -194,10 +215,11 @@
 }
 .dj-studio .dj-volume-fader input::-webkit-slider-thumb { width: 9px; height: 22px; margin-top: -10px; }
 .dj-studio .dj-volume-fader input::-moz-range-thumb { width: 9px; height: 22px; }
-.dj-master-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px; align-items: center; }
 .dj-crossfader-scale { display: flex; justify-content: space-between; padding: 0 4px; }
-.dj-master-output { min-width: 105px; }
-.dj-master-output meter { margin-bottom: 0; }
+.dj-master-output { width: 86px; flex: none; }
+.dj-studio .dj-master-output .dj-knob { width: 100%; min-height: 0; }
+.dj-master-output .dj-knob > span:first-child { min-height: 0; }
+.dj-studio .dj-master-output meter { margin: 4px 0 0; }
 .dj-studio meter {
     width: 100%;
     display: block;
@@ -268,9 +290,25 @@
     .dj-channel .dj-knob > span:first-child { max-width: 100%; overflow-wrap: anywhere; }
     .dj-channel .dj-knob-control { width: 34px; height: 32px; }
     .dj-channel .dj-knob-dial { width: 26px; height: 26px; }
-    .dj-channel .dj-volume-fader { min-width: 0; font-size: 12px; }
     .dj-studio .dj-channel .dj-command { min-width: 28px; padding-inline: 5px; }
 }
+
+.dj-channel .dj-eq-stack .dj-knob {
+    grid-template: auto auto / 28px minmax(0, 1fr);
+    align-items: center;
+    align-content: center;
+    justify-items: start;
+    gap: 1px 3px;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    font-size: 12px;
+}
+.dj-eq-stack .dj-knob > span:first-child { min-height: 0; }
+.dj-channel .dj-eq-stack .dj-knob-control { grid-area: 1 / 1 / 3 / 2; width: 28px; height: 30px; }
+.dj-channel .dj-eq-stack .dj-knob-dial { width: 25px; height: 25px; }
+.dj-eq-stack .dj-knob output { grid-column: 2; }
+.dj-eq-stack .dj-strip { padding-bottom: 0; }
 
 @media (min-width: 1100px) {
     .dj-studio { gap: 10px; }
@@ -294,13 +332,13 @@
     .dj-console .dj-mixer-grid { gap: 5px; }
     .dj-console .dj-deck .dj-knob-grid { gap: 8px; }
     .dj-console .dj-deck .dj-knob { width: 65px; }
-    .dj-master-controls { gap: 12px; }
-    .dj-master-output { min-width: 86px; }
 }
 
 @media (max-width: 760px) {
     .dj-studio { padding-inline: 12px; gap: 9px; }
-    .dj-header { flex-direction: column; gap: 10px; padding-bottom: 2px; }
+    .dj-header { grid-template-columns: minmax(0, 1fr); gap: 7px; padding-bottom: 2px; }
+    .dj-header-controls { grid-column: 1; gap: 8px; }
+    .dj-master-output { width: 75px; }
     .dj-recorder > p { text-align: left; }
     .dj-archive-filters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
     .dj-console, .dj-mixer-grid { gap: 6px; }
@@ -348,7 +386,6 @@
 
 @media (max-width: 380px) {
     .dj-knob-grid { gap: 8px; }
-    .dj-master-controls { gap: 10px; }
     .dj-deck .dj-times { grid-template-columns: 1fr 1fr; }
     .dj-deck-zoom { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
 }

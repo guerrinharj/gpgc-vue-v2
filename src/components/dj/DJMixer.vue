@@ -4,14 +4,12 @@ import { computed, ref } from 'vue';
 import DJCommand from './DJCommand.vue';
 import DJKnob from './DJKnob.vue';
 
-const props = defineProps({ engine: { type: Object, required: true } });
+const props = defineProps({
+    engine: { type: Object, required: true },
+    crossfaderInHeader: Boolean,
+});
 const decks = computed(() => props.engine.decks);
 const monitoring = computed(() => props.engine.monitoring.value);
-const masterLevel = computed(() => props.engine.masterLevel.value);
-const masterVolume = computed({
-    get: () => props.engine.masterVolume.value,
-    set: value => props.engine.setMasterVolume(value),
-});
 const crossfader = computed({
     get: () => props.engine.crossfader.value,
     set: value => props.engine.setCrossfader(value),
@@ -20,13 +18,13 @@ const devices = ref([]);
 const outputError = ref('');
 const chosenOutput = ref('');
 const canMonitor = typeof HTMLMediaElement.prototype.setSinkId === 'function';
-const strips = [
+const eqControls = [
     { key: 'gain', label: 'Gain', min: -18, max: 12, step: 1, unit: ' dB' },
     { key: 'high', label: 'High', min: -24, max: 12, step: 1, unit: ' dB' },
     { key: 'mid', label: 'Mid', min: -24, max: 12, step: 1, unit: ' dB' },
     { key: 'low', label: 'Low', min: -24, max: 12, step: 1, unit: ' dB' },
-    { key: 'filter', label: 'Filter', min: -1, max: 1, step: 0.01 },
 ];
+const filterControl = { key: 'filter', label: 'Filter' };
 
 const echoControls = [
     { key: 'echoTime', label: 'Echo Time', min: 0.03, max: 1.5 },
@@ -84,6 +82,17 @@ async function selectOutput(id) {
 <template>
     <section class="dj-panel dj-mixer" aria-labelledby="dj-mixer-title">
         <h2 id="dj-mixer-title">Master Mixer</h2>
+        <Teleport defer to="#dj-header-crossfader" :disabled="!crossfaderInHeader">
+            <section class="dj-crossfader" aria-label="Channel blend">
+                <div class="dj-line dj-between">
+                    <label for="dj-crossfade-position">Crossfader</label>
+                    <DJCommand icon="target" label="Center crossfader" @click="crossfader = 0" />
+                </div>
+                <input id="dj-crossfade-position" v-model.number="crossfader" type="range" min="-1" max="1" step="0.01"
+                    :aria-valuetext="crossfader ? `${crossfader < 0 ? 'A' : 'B'} ${Math.round(Math.abs(crossfader) * 100)}%` : 'Center'">
+                <div class="dj-crossfader-scale" aria-hidden="true"><span>A</span><span>│</span><span>B</span></div>
+            </section>
+        </Teleport>
         <div class="dj-mixer-grid">
             <section v-for="deck in decks" :key="deck.id" class="dj-channel">
                 <div class="dj-line dj-between">
@@ -93,21 +102,14 @@ async function selectOutput(id) {
                 </div>
                 <meter min="0" max="1" :value="deck.level" :aria-label="`Channel ${deck.id} signal level`"></meter>
                 <div class="dj-channel-controls">
-                    <div class="dj-knob-grid">
-                        <div v-for="control in strips" :key="control.key" class="dj-strip">
-                            <DJKnob :label="control.label" :model-value="deck.controls[control.key]" :min="control.min"
+                    <div class="dj-eq-stack">
+                        <div v-for="control in eqControls" :key="control.key" class="dj-strip">
+                            <DJKnob :class="{ 'dj-knob-gain': control.key === 'gain' }" :label="control.label" :model-value="deck.controls[control.key]" :min="control.min"
                                 :max="control.max" :step="control.step" :display-value="knobValue(control, deck.controls[control.key])"
                                 @update:model-value="adjust(deck, control.key, $event)" />
                             <DJCommand v-if="control.key in deck.controls.kills" icon="kill" :aria-pressed="deck.controls.kills[control.key]"
                                 :label="`Kill ${control.label} EQ on channel ${deck.id}`"
                                 @click="deck.controls.kills[control.key] = !deck.controls.kills[control.key]; engine.mix(deck)" />
-                        </div>
-                        <div class="dj-strip">
-                            <DJKnob label="Reverb" :model-value="deck.controls.reverb" :max="0.75"
-                                :display-value="`${Math.round(deck.controls.reverb * 100)}%`"
-                                @update:model-value="adjust(deck, 'reverb', $event)" />
-                            <DJCommand icon="reverb" label="Toggle Reverb" :aria-pressed="deck.controls.reverbEnabled"
-                                @click="adjust(deck, 'reverbEnabled', !deck.controls.reverbEnabled)" />
                         </div>
                     </div>
                     <label class="dj-volume-fader">
@@ -120,6 +122,18 @@ async function selectOutput(id) {
                         </span>
                         <output>{{ Math.round(deck.controls.volume * 100) }}%</output>
                     </label>
+                    <div class="dj-knob-grid dj-channel-fx">
+                        <DJKnob :label="filterControl.label" :model-value="deck.controls.filter" :min="-1" :max="1"
+                            :display-value="knobValue(filterControl, deck.controls.filter)"
+                            @update:model-value="adjust(deck, 'filter', $event)" />
+                        <div class="dj-strip">
+                            <DJKnob label="Reverb" :model-value="deck.controls.reverb" :max="0.75"
+                                :display-value="`${Math.round(deck.controls.reverb * 100)}%`"
+                                @update:model-value="adjust(deck, 'reverb', $event)" />
+                            <DJCommand icon="reverb" label="Toggle Reverb" :aria-pressed="deck.controls.reverbEnabled"
+                                @click="adjust(deck, 'reverbEnabled', !deck.controls.reverbEnabled)" />
+                        </div>
+                    </div>
                 </div>
                 <details class="dj-subsection">
                     <summary>Effects</summary>
@@ -135,29 +149,6 @@ async function selectOutput(id) {
                     </div>
                 </details>
             </section>
-        </div>
-        <div class="dj-master-controls">
-            <section class="dj-crossfader" aria-label="Channel blend">
-                <div class="dj-line dj-between">
-                    <label for="dj-crossfade-position">Crossfader</label>
-                    <DJCommand icon="target" label="Center crossfader" @click="crossfader = 0" />
-                </div>
-                <input id="dj-crossfade-position" v-model.number="crossfader" type="range" min="-1" max="1" step="0.01"
-                    :aria-valuetext="crossfader ? `${crossfader < 0 ? 'A' : 'B'} ${Math.round(Math.abs(crossfader) * 100)}%` : 'Center'">
-                <div class="dj-crossfader-scale" aria-hidden="true"><span>A</span><span>│</span><span>B</span></div>
-            </section>
-            <div class="dj-master-output">
-                <label class="dj-volume-fader">
-                    <span>Master Volume</span>
-                    <span class="dj-volume-fader-rail">
-                        <input v-model.number="masterVolume" type="range" min="0" max="1" step="0.01"
-                            aria-label="Master Volume" aria-orientation="vertical"
-                            :aria-valuetext="`${Math.round(masterVolume * 100)}%`">
-                    </span>
-                    <output>{{ Math.round(masterVolume * 100) }}%</output>
-                </label>
-                <meter min="0" max="1" :value="masterLevel" aria-label="Master signal level"></meter>
-            </div>
         </div>
         <details v-if="canMonitor" class="dj-subsection">
             <summary>Monitor Output</summary>
