@@ -15,6 +15,7 @@ async function build() {
         ],
         outfile: path.join(output, 'worker.js'),
         bundle: true,
+        minify: true,
         platform: 'browser',
         format: 'iife',
         target: 'es2020',
@@ -45,15 +46,24 @@ async function build() {
         'dist'
     );
 
-    for (const file of fs.readdirSync(runtimeDir)) {
-        if (
-            file.startsWith('ort-wasm') &&
-            (file.endsWith('.wasm') || file.endsWith('.mjs'))
-        ) {
-            fs.copyFileSync(
-                path.join(runtimeDir, file),
-                path.join(output, file)
-            );
+    // Only ship the runtime variants referenced by the bundled ONNX loader.
+    const worker = fs.readFileSync(path.join(output, 'worker.js'), 'utf8');
+    const files = fs.readdirSync(runtimeDir).filter(file =>
+        /^ort-wasm[\w.-]+\.(wasm|mjs)$/.test(file)
+    );
+    const required = files.filter(file => worker.includes(file));
+    if (!required.some(file => file.endsWith('.wasm')) ||
+        !required.some(file => file.endsWith('.mjs'))) {
+        throw new Error('Cannot identify ONNX runtime assets in Demucs worker');
+    }
+
+    for (const file of files) {
+        const target = path.join(output, file);
+        if (required.includes(file)) {
+            fs.copyFileSync(path.join(runtimeDir, file), target);
+        } else if (fs.existsSync(target)) {
+            // Remove generated copies left by earlier local builds.
+            fs.unlinkSync(target);
         }
     }
 

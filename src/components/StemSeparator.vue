@@ -9,10 +9,10 @@
             <button
 type="button"
 class="track-button"
-                :disabled="!sourceUrl || busy"
+                :disabled="!sourceUrl || busy || stems.length === 4"
                 @click="separate"
             >
-                {{ busy ? 'Processing…' : 'Track' }}
+                {{ busy ? 'Processing…' : stems.length === 4 ? 'Ready' : 'Track' }}
             </button>
         </div>
         <p v-if="status" class="status" role="status">
@@ -291,7 +291,7 @@ audio.playbackRate = props.speed / 100;
             return audioContext;
         }
         async function separate() {
-            if (!props.sourceUrl || busy.value) {
+            if (!props.sourceUrl || busy.value || stems.value.length === stemNames.length) {
                 return;
             }
             const token = ++generation;
