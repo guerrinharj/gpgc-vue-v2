@@ -48,6 +48,16 @@ export default {
 html, body, #app { margin: 0; width: 100%; min-height: 100%; background: #000; color: #fff; }
 html { font-family: 'Baskervville', 'Times New Roman', Times, serif; font-style: italic; letter-spacing: -2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body { margin: 0; }
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 101;
+    pointer-events: none;
+    background: url('./assets/texture1_edit_pointless.jpg') center / 100% 100% no-repeat;
+    mix-blend-mode: screen;
+    opacity: 0.25;
+}
 #app.spatial-app { height: 100dvh; overflow: hidden; position: relative; }
 #app.admin-app { min-height: 100dvh; padding: 84px 4vw 170px; }
 button { all: unset; cursor: pointer; }
