@@ -4,6 +4,7 @@
         <CreateBar />
         <router-view />
         <PlayerBar v-show="!isDJ" :suspended="isDJ" />
+        <PrintGrain />
     </div>
 </template>
 
@@ -13,11 +14,12 @@ import { useRoute } from 'vue-router';
 import NavBar from '@/components/NavBar.vue';
 import CreateBar from '@/components/CreateBar.vue';
 import PlayerBar from '@/components/PlayerBar.vue';
+import PrintGrain from '@/components/PrintGrain.vue';
 import { staffAudioKey } from '@/utils/staff-audio';
 
 export default {
     name: 'App',
-    components: { NavBar, CreateBar, PlayerBar },
+    components: { NavBar, CreateBar, PlayerBar, PrintGrain },
     setup() {
         const route = useRoute();
         const isSpatialRoute = computed(() => Boolean(route.meta.spatial));
