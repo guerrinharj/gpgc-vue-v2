@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import SpatialPage from '@/pages/SpatialPage.vue';
-import DiscosPage from '@/pages/DiscosPage.vue';
 import LoginPage from '@/pages/LoginPage.vue';
 import CreateReleasePage from '@/pages/CreateReleasePage.vue';
 import CreateFeaturingPage from '@/pages/CreateFeaturingPage.vue';
@@ -16,7 +15,7 @@ const spatial = (path, section) => ({
     path,
     component: SpatialPage,
     props: { section },
-    meta: { spatial: true },
+    meta: { spatial: true, section },
 });
 
 const routes = [
@@ -31,7 +30,8 @@ const routes = [
     spatial('/soundtracks/:slug', 'soundtracks'),
     spatial('/about', 'about'),
     { path: '/dj', component: () => import('@/pages/DJPage.vue'), meta: { dj: true } },
-    { path: '/discos', component: DiscosPage },
+    spatial('/discos', 'discos'),
+    spatial('/discos/:slug', 'discos'),
     { path: '/login', component: LoginPage },
     { path: '/create-release', component: CreateReleasePage, meta: { requiresAuth: true } },
     { path: '/create-featuring', component: CreateFeaturingPage, meta: { requiresAuth: true } },

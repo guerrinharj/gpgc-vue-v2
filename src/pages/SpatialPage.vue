@@ -112,6 +112,10 @@
                 </template>
 
                 <template v-else>
+                    <div v-if="section === 'discos'" class="spatial-release discos-intro">
+                        <img src="@/assets/gpgclogov4.png" alt="GPGC Discos">
+                        <p>Apart from being used as an acronym for all things that I've made with music, Gpgc Discos works as a label / copyright holder for selected works.</p>
+                    </div>
                     <button
                         v-for="({ entry, titleGlyphs, subtitleGlyphs, description }, index) in catalogEntries"
                         :key="`${section}-${entry.id ?? entry.slug ?? index}`"
@@ -163,7 +167,7 @@
             v-if="section !== 'about' && modalEntry"
             :key="`${section}-${modalEntry.id ?? modalEntry.slug ?? modalEntry.name}`"
             :entry="modalEntry"
-            :section="section"
+            :section="section === 'discos' ? 'releases' : section"
             :artist-releases="artistReleases"
             :details-loading="detailsLoading"
             @close="closeEntry"
@@ -277,6 +281,11 @@ const SECTIONS = {
         key: 'releases',
         action: 'fetchReleases',
         label: 'Releases',
+    },
+    discos: {
+        key: 'releases',
+        action: 'fetchReleases',
+        label: 'Gpgc Discos',
     },
     artists: {
         key: 'artists',
@@ -430,7 +439,14 @@ export default {
             const values =
                 store.state[SECTIONS[props.section]?.key];
 
-            return Array.isArray(values) ? values : [];
+            const entries = Array.isArray(values) ? values : [];
+            if (props.section !== 'discos') return entries;
+
+            const releases = entries
+                .filter(entry => entry.label?.includes('Gpgc Discos'))
+                .sort((a, b) => new Date(a.release_date) - new Date(b.release_date));
+
+            return [{ id: 'intro' }, ...releases];
         });
 
         const staffSequence = computed(() => records.value.map(() => {
@@ -529,7 +545,7 @@ export default {
         }, { immediate: true });
 
         const subtitle = entry => {
-            if (props.section === 'releases') {
+            if (props.section === 'releases' || props.section === 'discos') {
                 return entry.artist_name || entry.artist || '';
             }
 
@@ -546,7 +562,7 @@ export default {
 
         const catalogEntries = computed(() => props.section === 'about'
             ? []
-            : records.value.map((entry, index) => {
+            : records.value.slice(props.section === 'discos' ? 1 : 0).map((entry, index) => {
                 const description = subtitle(entry);
                 return {
                     entry,
@@ -946,7 +962,7 @@ export default {
                     interactive ? 'auto' : 'none';
 
                 element.tabIndex =
-                    interactive && !isAbout ? 0 : -1;
+                    interactive && element.matches('button') ? 0 : -1;
 
                 element.setAttribute(
                     'aria-hidden',
@@ -1091,12 +1107,12 @@ export default {
             }
 
             const entry = records.value.find(
-                item => String(item.slug) === slug
+                item => item.slug && String(item.slug) === slug
             );
 
             modalEntry.value = entry || null;
 
-            if (props.section === 'releases') {
+            if (props.section === 'releases' || (props.section === 'discos' && entry)) {
                 if (
                     !entry ||
                     !entry.tracks?.length ||
@@ -1397,6 +1413,26 @@ export default {
 }
 
 /* ABOUT — PARÁGRAFOS ESPACIAIS */
+
+.spatial-release.discos-intro {
+    width: min(2600px, 344vw);
+    white-space: normal;
+    font-size: clamp(60px, 9vw, 76px);
+    line-height: 1.38;
+    letter-spacing: -3px;
+}
+
+.discos-intro img {
+    display: block;
+    width: min(1680px, 280vw);
+    max-height: 90dvh;
+    object-fit: contain;
+    margin: 0 auto min(96px, 10dvh);
+}
+
+.discos-intro p {
+    margin: 0;
+}
 
 .spatial-paragraph {
     width: 2600px;

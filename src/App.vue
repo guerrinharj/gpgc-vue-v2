@@ -1,5 +1,5 @@
 <template>
-    <div id="app" :class="{ 'spatial-app': isSpatialRoute, 'admin-app': !isSpatialRoute && !isDJ, 'dj-app': isDJ }">
+    <div id="app" :class="{ 'spatial-app': isSpatialRoute, 'discos-app': $route.meta.section === 'discos', 'admin-app': !isSpatialRoute && !isDJ, 'dj-app': isDJ }">
         <NavBar />
         <CreateBar />
         <router-view />
@@ -35,6 +35,19 @@ export default {
 </script>
 
 <style>
+@font-face {
+    font-family: 'Baskervville';
+    src: url('./assets/fonts/Baskervville/Baskervville-Italic-VariableFont_wght.ttf') format('truetype');
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+.discos-app {
+    font-family: 'Baskervville', 'Times New Roman', Times, serif;
+    font-style: italic;
+}
+
 :root { --site-accent: #250d7a; --hover-opacity: 0.85; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #app { margin: 0; width: 100%; min-height: 100%; background: #000; color: #fff; }
