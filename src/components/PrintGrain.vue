@@ -3,16 +3,20 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, onBeforeUnmount, ref } from 'vue';
 
 const layer = ref(null);
+let textureUrl;
+onBeforeUnmount(() => {
+    if (textureUrl) URL.revokeObjectURL(textureUrl);
+});
 
 onMounted(() => {
     if (window.matchMedia('(forced-colors: active)').matches) return;
 
     // Reuse one tile at different offsets to avoid regenerating noise every frame.
     const tile = document.createElement('canvas');
-    const size = 768;
+    const size = 384;
     tile.width = tile.height = size;
     const ctx = tile.getContext('2d');
     if (!ctx) return;
@@ -27,7 +31,7 @@ onMounted(() => {
 
     // Small toner clusters interrupt the finer, even paper texture.
     ctx.fillStyle = '#fff';
-    for (let i = 0; i < 950; i++) {
+    for (let i = 0; i < 238; i++) {
         const x = Math.floor(Math.random() * size);
         const y = Math.floor(Math.random() * size);
         const count = 1 + Math.floor(7 * Math.random() ** 3);
@@ -36,7 +40,11 @@ onMounted(() => {
             ctx.fillRect(x + Math.round(Math.random() * 4), y + Math.round(Math.random() * 3), 1, 1);
         }
     }
-    layer.value.style.setProperty('--grain', `url("${tile.toDataURL()}")`);
+    tile.toBlob(blob => {
+        if (!blob || !layer.value) return;
+        textureUrl = URL.createObjectURL(blob);
+        layer.value.style.setProperty('--grain', `url("${textureUrl}")`);
+    });
 });
 </script>
 
@@ -46,7 +54,6 @@ onMounted(() => {
     inset: 0;
     z-index: 10000;
     pointer-events: none;
-    mix-blend-mode: difference;
     image-rendering: pixelated;
 }
 

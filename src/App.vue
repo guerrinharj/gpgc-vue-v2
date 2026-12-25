@@ -81,5 +81,6 @@ a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin-top: 0; }
 #app.spatial-app .create-bar { position: absolute; top: 14px; left: 16px; z-index: 20; margin: 0; transform: none; flex-wrap: wrap; }
 #app.spatial-app .create-bar button { font-size: 12px; border-color: #fff; padding: 4px 8px; }
+@media (max-width: 768px) { #app.spatial-app .create-bar { display: none; } }
 @media (max-width: 700px) { #app.admin-app { padding: 74px 20px 190px; } }
 </style>

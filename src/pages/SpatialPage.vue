@@ -1,6 +1,6 @@
 <template>
     <main class="spatial-page" :aria-label="sectionLabel">
-        <div v-if="records.length" class="spatial-controls">
+        <div v-if="!isMobile && records.length" class="spatial-controls">
             <div class="spatial-staff">
                 <div class="spatial-notation" aria-hidden="true">
                     <div class="spatial-staff-lines"></div>
@@ -117,7 +117,9 @@
                         <p>Apart from being used as an acronym for all things that I've made with music, Gpgc Discos works as a label / copyright holder for selected works.</p>
                     </div>
                     <button
-                        v-for="({ entry, titleGlyphs, subtitleGlyphs, description }, index) in catalogEntries"
+                        v-for="{ entry, titleGlyphs, subtitleGlyphs, description, index } in catalogEntries"
+                        :data-index="index"
+                        v-memo="[entry, index, entry.name, description, section]"
                         :key="`${section}-${entry.id ?? entry.slug ?? index}`"
                         class="spatial-release"
                         type="button"
@@ -564,17 +566,24 @@ export default {
             return '';
         };
 
-        const catalogEntries = computed(() => props.section === 'about'
-            ? []
-            : records.value.slice(props.section === 'discos' ? 1 : 0).map((entry, index) => {
+        // Keep a buffer on both sides so normal scrolling reuses the same glyphs.
+        const catalogCenter = ref(0);
+        const catalogEntries = computed(() => {
+            if (props.section === 'about') return [];
+            const intro = props.section === 'discos' ? 1 : 0;
+            const start = Math.max(intro, catalogCenter.value - 5);
+            return records.value.slice(start, catalogCenter.value + 6).map((entry, offset) => {
+                const index = start + offset;
                 const description = subtitle(entry);
                 return {
+                    index,
                     entry,
                     description,
-                    titleGlyphs: shapeGlyphs(entry.name, index),
-                    subtitleGlyphs: shapeGlyphs(description, index + 13),
+                    titleGlyphs: shapeGlyphs(entry.name, index - intro),
+                    subtitleGlyphs: shapeGlyphs(description, index - intro + 13),
                 };
-            }));
+            });
+        });
 
         let current = 0;
         let destination = 0;
@@ -744,13 +753,15 @@ export default {
             const distance = Math.hypot(dx, dy);
             // Ignore the catalog's slow idle drift.
             const strength = clamp((distance - 1) / 12, 0, 1);
+            if (!strength && !light.active) return;
+            light.active = strength > 0;
             element.style.setProperty('--trail-strength', strength.toFixed(2));
             const factor = Math.min(0.35 / scale, 16 / Math.max(1, distance));
             element.style.setProperty('--trail-x', Math.round(dx * factor) + 'px');
             element.style.setProperty('--trail-y', Math.round(dy * factor) + 'px');
         }
 
-        function animate(time) {
+        async function animate(time) {
             if (!scene.value || !space.value) {
                 return;
             }
@@ -773,7 +784,13 @@ export default {
                 current = destination;
             }
 
-            staffPosition.value = motionReduced ? Math.round(current) : current;
+            if (Math.abs(current - catalogCenter.value) > 2) {
+                catalogCenter.value = Math.round(current);
+                // A drag on the score can jump beyond the entire buffer in one frame.
+                await nextTick();
+                if (!scene.value || !space.value) return;
+            }
+            if (!isMobile.value) staffPosition.value = motionReduced ? Math.round(current) : current;
 
             if (staffAudio && scoreOutput.value?.context.state === 'running') {
                 const nearest = Math.round(current);
@@ -803,13 +820,9 @@ export default {
                 }
                 : SPATIAL;
 
-            for (
-                let index = 0;
-                index < buttons.length;
-                index += 1
-            ) {
-                const element = buttons[index];
-
+            for (let slot = 0; slot < buttons.length; slot++) {
+                const element = buttons[slot];
+                const index = Number(element.dataset.index ?? slot);
                 const depth = index - current;
                 const distance = Math.abs(depth);
 
@@ -817,7 +830,8 @@ export default {
                     depth < -1.35 ||
                     depth > 1.5
                 ) {
-                    lightPositions.delete(element);
+                    if (element.style.visibility === 'hidden') continue;
+                    if (lightPositions.delete(element)) element.style.removeProperty('--trail-strength');
                     element.style.visibility = 'hidden';
                     element.style.pointerEvents = 'none';
                     element.tabIndex = -1;
@@ -983,13 +997,10 @@ export default {
                 element.style.pointerEvents =
                     interactive ? 'auto' : 'none';
 
-                element.tabIndex =
-                    interactive && element.matches('button') ? 0 : -1;
-
-                element.setAttribute(
-                    'aria-hidden',
-                    opacity > 0.05 ? 'false' : 'true'
-                );
+                const tabIndex = interactive && element.matches('button') ? 0 : -1;
+                if (element.tabIndex !== tabIndex) element.tabIndex = tabIndex;
+                const hidden = opacity > 0.05 ? 'false' : 'true';
+                if (element.getAttribute('aria-hidden') !== hidden) element.setAttribute('aria-hidden', hidden);
 
                 element.style.zIndex = String(
                     depth < 0
@@ -1018,6 +1029,7 @@ export default {
         }
 
         function resetPosition() {
+            catalogCenter.value = 0;
             current = 0;
             destination = 0;
             scrollPosition.value = 0;
@@ -1264,6 +1276,7 @@ export default {
 
         return {
             sectionLabel,
+            isMobile,
             records,
             catalogEntries,
             scene,
@@ -1700,16 +1713,6 @@ export default {
 /* MOBILE */
 
 @media (max-width: 768px) {
-    .spatial-controls {
-        width: min(200px, 100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-        row-gap: 0;
-    }
-
-    .spatial-staff,
-    .spatial-arrows .spatial-sound {
-        display: none;
-    }
-
     .spatial-release {
         top: 44%;
         width: max-content;
