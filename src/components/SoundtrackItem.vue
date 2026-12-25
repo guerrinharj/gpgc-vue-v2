@@ -83,7 +83,7 @@ export default {
 }
 
 .delete {
-    color: red!important
+    color: #fff!important
 }
 
 

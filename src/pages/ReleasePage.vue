@@ -263,7 +263,7 @@ export default {
 
 .release-name {
     font-size: 52px;
-    text-decoration: underline
+    text-decoration: none
 }
 
 .release-artist {

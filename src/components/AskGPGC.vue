@@ -545,12 +545,12 @@ export default {
 .ask-gpgc-front {
     position: relative;
     background: #000;
-    box-shadow: inset 0 0 0 1px #777;
+    box-shadow: inset 0 0 0 1px #fff;
 }
 
 .ask-gpgc-face {
     position: absolute;
-    border: 1px solid #444;
+    border: 1px solid #fff;
     backface-visibility: hidden;
 }
 
@@ -563,13 +563,13 @@ export default {
 
 .ask-gpgc-face--left {
     left: calc(-1 * var(--ask-half-depth));
-    background: #252525;
+    background: #000;
     transform: translateZ(calc(-1 * var(--ask-half-depth))) rotateY(-90deg);
 }
 
 .ask-gpgc-face--right {
     right: calc(-1 * var(--ask-half-depth));
-    background: #171717;
+    background: #000;
     transform: translateZ(calc(-1 * var(--ask-half-depth))) rotateY(90deg);
 }
 
@@ -582,19 +582,19 @@ export default {
 
 .ask-gpgc-face--top {
     top: calc(-1 * var(--ask-half-depth));
-    background: #303030;
+    background: #000;
     transform: translateZ(calc(-1 * var(--ask-half-depth))) rotateX(90deg);
 }
 
 .ask-gpgc-face--bottom {
     bottom: calc(-1 * var(--ask-half-depth));
-    background: #1d1d1d;
+    background: #000;
     transform: translateZ(calc(-1 * var(--ask-half-depth))) rotateX(-90deg);
 }
 
 .ask-gpgc-face--back {
     inset: 0;
-    background: #111;
+    background: #000;
     transform: translateZ(calc(-1 * var(--ask-depth))) rotateY(180deg);
 }
 
@@ -631,7 +631,7 @@ export default {
     overscroll-behavior: contain;
     pointer-events: auto;
     scrollbar-width: thin;
-    scrollbar-color: #777 #000;
+    scrollbar-color: #fff #000;
     animation: ask-gpgc-enter 180ms ease-out;
 }
 
@@ -667,7 +667,7 @@ export default {
     width: 100%;
     min-height: 112px;
     padding: 12px;
-    border: 1px solid #777;
+    border: 1px solid #fff;
     border-radius: 0;
     outline: none;
     background: #000;
@@ -685,7 +685,7 @@ export default {
 }
 
 .ask-gpgc-input::placeholder {
-    color: #777;
+    color: #fff;
 }
 
 .ask-gpgc-suggestions {
@@ -697,10 +697,10 @@ export default {
 
 .ask-gpgc-suggestion {
     padding: 7px 9px;
-    border: 1px solid #555;
+    border: 1px solid #fff;
     border-radius: 0;
     background: transparent;
-    color: #bbb;
+    color: #fff;
     font-family: inherit;
     font-size: 11px;
     line-height: 1.3;
@@ -727,7 +727,7 @@ export default {
 }
 
 .ask-gpgc-submit:disabled {
-    opacity: 0.45;
+    opacity: 1;
     cursor: not-allowed;
 }
 
@@ -740,7 +740,7 @@ export default {
 }
 
 .ask-gpgc-error {
-    color: #ccc;
+    color: #fff;
 }
 
 .ask-gpgc-loading {
@@ -750,7 +750,7 @@ export default {
 
 .ask-gpgc-results {
     margin-top: 30px;
-    border-top: 1px solid #777;
+    border-top: 1px solid #fff;
     padding-top: 14px;
 }
 
@@ -765,12 +765,12 @@ export default {
     display: flex;
     gap: 14px;
     padding: 18px 0;
-    border-bottom: 1px solid #444;
+    border-bottom: 1px solid #fff;
 }
 
 .ask-gpgc-result-number {
     flex: 0 0 22px;
-    color: #888;
+    color: #fff;
     font-size: 11px;
 }
 
@@ -802,14 +802,14 @@ export default {
 
 .ask-gpgc-result-artist {
     margin-top: 5px;
-    color: #aaa;
+    color: #fff;
     font-size: 12px;
     letter-spacing: 0;
 }
 
 .ask-gpgc-result-reason {
     margin: 12px 0 0;
-    color: #ccc;
+    color: #fff;
     font-size: 12px;
     line-height: 1.5;
     letter-spacing: 0;
@@ -817,15 +817,15 @@ export default {
 
 .ask-gpgc-result-year {
     margin-top: 8px;
-    color: #888;
+    color: #fff;
     font-size: 10px;
 }
 
 .ask-gpgc-footer {
     margin-top: 30px;
     padding-top: 12px;
-    border-top: 1px solid #555;
-    color: #888;
+    border-top: 1px solid #fff;
+    color: #fff;
     font-size: 9px;
 }
 

@@ -114,7 +114,7 @@ export default {
 
 
 .artist-item h3.active {
-    text-decoration: underline;
+    font-weight: 700;
 }
 
 
@@ -159,11 +159,11 @@ export default {
 }
 
 .edit {
-    color: blue;
+    color: #fff;
 }
 
 .delete {
-    color: red;
+    color: #fff;
 }
 
 .artist-name-wrapper {

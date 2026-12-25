@@ -48,12 +48,27 @@ export default {
     font-style: italic;
 }
 
-:root { --site-accent: #250d7a; --hover-opacity: 0.85; }
+:root { --hover-opacity: 1; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #app { margin: 0; width: 100%; min-height: 100%; background: #000; color: #fff; }
 html { font-family: 'Helvetica Neue', Helvetica, sans-serif; letter-spacing: -2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body { margin: 0; }
 #app.spatial-app { height: 100dvh; overflow: hidden; position: relative; }
+@media (forced-colors: none) {
+    #app, #app :is(button, input, textarea, select) {
+        text-shadow: 0 0 2px color-mix(in srgb, currentColor 22%, transparent),
+                     0 0 6px color-mix(in srgb, currentColor 12%, transparent);
+    }
+    /* Catalog lettering is drawn at four times its displayed size. */
+    #app .spatial-release {
+        text-shadow: 0 0 8px rgb(255 255 255 / 22%),
+                     0 0 24px rgb(255 255 255 / 12%),
+                     var(--trail-x, 0px) var(--trail-y, 0px) 10px rgb(255 255 255 / calc(0.09 * var(--trail-strength, 0)));
+    }
+}
+#app { color-scheme: dark; accent-color: #fff; }
+#app :is(input, textarea)::placeholder { color: #fff; opacity: 1; }
+#app button:disabled { cursor: not-allowed; }
 #app.admin-app { min-height: 100dvh; padding: 84px 4vw 170px; }
 button { all: unset; cursor: pointer; }
 button, input, textarea, select { font-family: inherit; font-style: inherit; }
@@ -61,24 +76,8 @@ button, input, textarea, select { font-family: inherit; font-style: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 1px solid #fff; outline-offset: 5px; }
 a { color: inherit; text-decoration: none; }
 
-@media (hover: hover) {
-    :is(a, button, select, summary, [role="button"], .release-item,
-        input[type="button"], input[type="submit"], input[type="checkbox"],
-        input[type="radio"], input[type="range"], input[type="file"]):not(:disabled):not([aria-disabled="true"]):not(.spatial-release):hover {
-        opacity: var(--hover-opacity);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        :where(a, button, select, summary, [role="button"], .release-item,
-            input[type="button"], input[type="submit"], input[type="checkbox"],
-            input[type="radio"], input[type="range"], input[type="file"]):where(:not(.spatial-release)) {
-            transition: opacity 260ms ease-out;
-        }
-    }
-}
-
 h1, h2, h3, p { margin-top: 0; }
 #app.spatial-app .create-bar { position: absolute; top: 14px; left: 16px; z-index: 20; margin: 0; transform: none; flex-wrap: wrap; }
-#app.spatial-app .create-bar button { font-size: 12px; border-color: #666; padding: 4px 8px; }
+#app.spatial-app .create-bar button { font-size: 12px; border-color: #fff; padding: 4px 8px; }
 @media (max-width: 700px) { #app.admin-app { padding: 74px 20px 190px; } }
 </style>

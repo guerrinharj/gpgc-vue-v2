@@ -106,7 +106,7 @@ export default {
 }
 
 .delete {
-    color: red !important;
+    color: #fff !important;
 }
 
 @media (max-width: 500px) {

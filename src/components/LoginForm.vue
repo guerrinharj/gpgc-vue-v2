@@ -122,7 +122,7 @@ export default {
     }
 
     .error {
-        color: red;
+        color: #fff;
         margin-top: 1rem;
     }
 </style>  

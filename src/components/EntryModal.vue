@@ -246,21 +246,21 @@
                                 </p>
 
                                 <div v-else class="entry-list">
-                                    <button
-                                        v-for="release in sortedArtistReleases"
-                                        :key="release.id ?? release.slug"
-                                        type="button"
-                                        @click="$emit('open-release', release)"
-                                    >
-                                        <strong>{{ release.name }}</strong>
-
-                                        <span v-if="release.year">
-                                            {{ release.year }}
-                                        </span>
-                                    </button>
+                                    <section v-for="group in releaseGroups" :key="group.title">
+                                        <h3>{{ group.title }}</h3>
+                                        <button
+                                            v-for="{ release, year } in group.items"
+                                            :key="release.id ?? release.slug"
+                                            type="button"
+                                            @click="$emit('open-release', release)"
+                                        >
+                                            <strong>{{ release.name }}</strong>
+                                            <span v-if="year">({{ year }})</span>
+                                        </button>
+                                    </section>
 
                                     <p
-                                        v-if="!sortedArtistReleases.length"
+                                        v-if="!releaseGroups.length"
                                         class="entry-muted"
                                     >
                                         No releases listed.
@@ -599,12 +599,23 @@ export default {
             return [];
         });
 
-        const sortedArtistReleases = computed(() => {
-            return [...props.artistReleases].sort((a, b) => {
-                return (
-                    new Date(b.release_date || 0) -
-                    new Date(a.release_date || 0)
-                );
+        const releaseGroups = computed(() => {
+            const albums = { title: 'Albums', items: [] };
+            const singles = { title: 'Singles/EPs', items: [] };
+            const other = { title: 'Other releases', items: [] };
+
+            for (const release of props.artistReleases) {
+                const type = release.release_type?.trim().toLowerCase();
+                const group = type === 'album' ? albums
+                    : ['single', 'ep'].includes(type) ? singles : other;
+                const date = String(release.release_date || release.year || '');
+                const year = date.match(/^\d{4}/)?.[0];
+                group.items.push({ release, year, date: year ? date : '' });
+            }
+
+            return [albums, singles, other].filter(group => group.items.length).map(group => {
+                group.items.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+                return group;
             });
         });
 
@@ -683,7 +694,7 @@ export default {
             playableTracks,
             notes,
             credits,
-            sortedArtistReleases,
+            releaseGroups,
             isAuthenticated,
             asText,
             validUrl,
@@ -723,7 +734,7 @@ export default {
     width: 100%;
     background: #000;
     color: #fff;
-    border: 1px solid #fff2;
+    border: 1px solid #fff;
     padding: 50px 43px 40px;
     text-align: left;
     outline: 0;
@@ -789,7 +800,7 @@ export default {
     .entry-face {
         display: block;
         position: absolute;
-        border: 1px solid #666;
+        border: 1px solid #fff;
         backface-visibility: hidden;
     }
 
@@ -802,13 +813,13 @@ export default {
 
     .entry-face--left {
         left: calc(-1 * var(--entry-half-depth));
-        background: #454545;
+        background: #000;
         transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateY(-90deg);
     }
 
     .entry-face--right {
         right: calc(-1 * var(--entry-half-depth));
-        background: #454545;
+        background: #000;
         transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateY(90deg);
     }
 
@@ -821,25 +832,25 @@ export default {
 
     .entry-face--top {
         top: calc(-1 * var(--entry-half-depth));
-        background: #303030;
+        background: #000;
         transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateX(90deg);
     }
 
     .entry-face--bottom {
         bottom: calc(-1 * var(--entry-half-depth));
-        background: #353535;
+        background: #000;
         transform: translateZ(calc(-1 * var(--entry-half-depth))) rotateX(-90deg);
     }
 
     .entry-face--back {
         inset: 0;
-        background: #111;
+        background: #000;
         transform: translateZ(calc(-1 * var(--entry-depth))) rotateY(180deg);
     }
 
     .entry-dialog {
         max-height: min(91dvh, calc(100dvh - 68px));
-        border-color: #777;
+        border-color: #fff;
     }
 }
 
@@ -957,7 +968,7 @@ export default {
     width: 42px;
     height: 42px;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border: 1px solid #fff;
     border-radius: 50%;
     color: #fff;
     background: transparent;
@@ -984,7 +995,7 @@ export default {
     line-height: 1.04;
     letter-spacing: -2px;
     margin: 0;
-    text-decoration: underline;
+    text-decoration: none;
     overflow-wrap: anywhere;
 }
 
@@ -1020,7 +1031,7 @@ export default {
 }
 
 .entry-tracks button:disabled {
-    opacity: 0.55;
+    opacity: 1;
     cursor: default;
 }
 
@@ -1039,7 +1050,7 @@ export default {
 .entry-meta p {
     margin: 0;
     padding: 14px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    border-bottom: 1px solid #fff;
     overflow-wrap: anywhere;
 }
 
@@ -1052,25 +1063,25 @@ export default {
 }
 
 .entry-meta p:first-child {
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    border-top: 1px solid #fff;
 }
 
 .entry-meta b {
     font-weight: 800;
-    color: rgba(255, 255, 255, 0.7);
+    color: #fff;
     margin-right: 10px;
 }
 
 .entry-meta a:not(.action-icon),
 .about-copy a,
 .entry-admin a {
-    text-decoration: underline;
+    text-decoration: none;
 }
 
 .entry-muted {
     font-size: 16px;
     letter-spacing: -0.7px;
-    color: #aaa;
+    color: #fff;
 }
 
 /* ARTIST RELEASES */
@@ -1078,15 +1089,19 @@ export default {
 .entry-list {
     display: flex;
     flex-direction: column;
+    gap: 28px;
     margin-top: 25px;
 }
 
+.entry-list h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    letter-spacing: -0.4px;
+    color: #fff;
+}
+
 .entry-list button {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 14px;
-    border-bottom: 1px solid #555;
+    display: block;
     width: 100%;
     padding: 13px 0;
     text-align: left;
@@ -1095,8 +1110,10 @@ export default {
 }
 
 .entry-list span {
+    margin-left: 5px;
+    white-space: nowrap;
     font-size: 12px;
-    color: #aaa;
+    color: #fff;
     letter-spacing: -0.4px;
 }
 

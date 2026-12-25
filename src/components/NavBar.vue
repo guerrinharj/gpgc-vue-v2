@@ -73,7 +73,7 @@ export default {
 }
 
 .spatial-nav a.router-link-active {
-    text-decoration: underline;
+    font-weight: 700;
 }
 
 @media (max-width: 768px) {

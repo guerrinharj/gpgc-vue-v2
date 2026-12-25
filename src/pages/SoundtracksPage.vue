@@ -76,7 +76,7 @@ export default {
 .soundtrack-wrapper {
     transition: transform 0.2s ease-out, opacity 0.2s ease-out;
     margin: 20px 0;
-    opacity: 0.9;
+    opacity: 1;
 }
 
 .page-enter-active,

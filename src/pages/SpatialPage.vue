@@ -730,6 +730,26 @@ export default {
             }
         }
 
+        const lightPositions = new WeakMap();
+
+        function updateLightTrail(element, x, y, scale, delta) {
+            const light = lightPositions.get(element) ?? { x, y };
+            const decay = Math.exp(-delta / 70);
+            light.x = x + (light.x - x) * decay;
+            light.y = y + (light.y - y) * decay;
+            lightPositions.set(element, light);
+
+            const dx = light.x - x;
+            const dy = light.y - y;
+            const distance = Math.hypot(dx, dy);
+            // Ignore the catalog's slow idle drift.
+            const strength = clamp((distance - 1) / 12, 0, 1);
+            element.style.setProperty('--trail-strength', strength.toFixed(2));
+            const factor = Math.min(0.35 / scale, 16 / Math.max(1, distance));
+            element.style.setProperty('--trail-x', Math.round(dx * factor) + 'px');
+            element.style.setProperty('--trail-y', Math.round(dy * factor) + 'px');
+        }
+
         function animate(time) {
             if (!scene.value || !space.value) {
                 return;
@@ -797,6 +817,7 @@ export default {
                     depth < -1.35 ||
                     depth > 1.5
                 ) {
+                    lightPositions.delete(element);
                     element.style.visibility = 'hidden';
                     element.style.pointerEvents = 'none';
                     element.tabIndex = -1;
@@ -815,11 +836,7 @@ export default {
                     1
                 );
 
-                if (isAbout) {
-                    const proximity = clamp(1 - depth / 0.45, 0, 1);
-                    const accent = proximity * proximity * (3 - 2 * proximity);
-                    element.style.setProperty('--about-accent-strength', (accent * 100).toFixed(1) + '%');
-                } else if (!motionReduced) {
+                if (!isAbout && !motionReduced) {
                     // Disperse the letters after they leave the clickable plane.
                     const burst = clamp((-depth - 0.38) / 0.31, 0, 1);
                     element.classList.toggle('spatial-release--bursting', burst > 0);
@@ -958,6 +975,7 @@ export default {
                 const scale =
                     visualScale * renderScale;
 
+                if (!motionReduced) updateLightTrail(element, x, y, scale, delta);
                 element.style.visibility = 'visible';
 
                 element.style.setProperty('--spatial-opacity', opacity.toFixed(4));
@@ -1460,7 +1478,7 @@ export default {
 
 .spatial-paragraph :deep(b) {
     font-weight: 700;
-    color: color-mix(in srgb, #fff, var(--site-accent) var(--about-accent-strength, 0%));
+    color: #fff;
 }
 
 .spatial-paragraph :deep(a) {
@@ -1502,7 +1520,7 @@ export default {
     position: absolute;
     inset: 14px 0 auto;
     height: 25px;
-    background: repeating-linear-gradient(to bottom, #777 0 1px, transparent 1px 6px);
+    background: repeating-linear-gradient(to bottom, #fff 0 1px, transparent 1px 6px);
 }
 
 .spatial-clef {
@@ -1634,7 +1652,7 @@ export default {
     line-height: 16px;
     letter-spacing: 0;
     white-space: nowrap;
-    color: #999;
+    color: #fff;
     font-variant-numeric: tabular-nums;
 }
 
@@ -1657,7 +1675,7 @@ export default {
 .spatial-arrows .spatial-sound {
     width: auto;
     min-width: 45px;
-    color: #aaa;
+    color: #fff;
     font-size: 11px;
 }
 

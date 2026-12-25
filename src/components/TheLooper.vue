@@ -221,7 +221,7 @@
             <div class="looper-effects-heading"><strong>LOOP EFFECTS</strong><span>LIVE + WAV EXPORT</span></div>
             <div class="filter-response">
                 <svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Combined filter frequency response">
-                    <line v-for="i in 5" :key="i" x1="0" :y1="i * 25" x2="600" :y2="i * 25" stroke="#333" stroke-width="1" />
+                    <line v-for="i in 5" :key="i" x1="0" :y1="i * 25" x2="600" :y2="i * 25" stroke="#fff" stroke-dasharray="1 9" stroke-width="1" />
                     <path :d="filterResponsePath" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" />
                 </svg>
                 <div class="filter-response-labels"><span>20 Hz</span><span>200 Hz</span><span>2 kHz</span><span>20 kHz</span></div>
@@ -2295,13 +2295,13 @@ value.charCodeAt(index)
 <style scoped>
 .looper {
     grid-column: 1 / -1;
-    border-top: 1px solid #555;
+    border-top: 1px solid #fff;
     padding-top: 18px;
     margin-top: 5px;
     color: #fff;
 }
 .slice-mode-section {
-    border-top: 1px solid #333;
+    border-top: 1px solid #fff;
     margin-top: 18px;
     padding-top: 15px;
 }
@@ -2310,7 +2310,7 @@ value.charCodeAt(index)
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.4px;
 }
@@ -2318,8 +2318,8 @@ value.charCodeAt(index)
 .slice-mode-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
 .slice-mode-buttons button, .slice-list button {
     background: #000;
-    border: 1px solid #555;
-    color: #aaa;
+    border: 1px solid #fff;
+    color: #fff;
     min-height: 34px;
     font: inherit;
     font-size: 10px;
@@ -2327,19 +2327,19 @@ value.charCodeAt(index)
 }
 .slice-mode-buttons button.active, .slice-list button.active,
 .transient-controls { margin-top: 16px; }
-.transient-hint { color: #777; font-size: 10px; margin: 9px 0 0; line-height: 1.5; }
+.transient-hint { color: #fff; font-size: 10px; margin: 9px 0 0; line-height: 1.5; }
 .slice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; margin-top: 12px; max-height: 140px; overflow-y: auto; }
-.slice-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #aaa; opacity: 0.95; cursor: ew-resize; pointer-events: auto; touch-action: none; z-index: 5; }
+.slice-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 1; cursor: ew-resize; pointer-events: auto; touch-action: none; z-index: 5; }
 .slice-marker::before { content: ''; position: absolute; top: 0; bottom: 0; left: -9px; width: 20px; }
-.slice-marker-label { position: absolute; top: 0; left: 0; min-width: 16px; height: 18px; display: grid; place-items: center; background: #aaa; color: #000; font-size: 10px; font-weight: 700; }
+.slice-marker-label { position: absolute; top: 0; left: 0; min-width: 16px; height: 18px; display: grid; place-items: center; background: #fff; color: #000; font-size: 10px; font-weight: 700; }
 .slice-marker.active .slice-marker-label, .slice-marker.dragging .slice-marker-label { background: #fff; }
 .slice-marker.fixed { pointer-events: none; cursor: default; }
 .slice-marker.dragging, .slice-marker:focus-visible { background: #fff; outline: none; z-index: 6; }
 @media (hover: hover) {
     .slice-marker:not(.fixed):hover { opacity: calc(0.95 * var(--hover-opacity)); z-index: 6; }
 }
-.reset-markers { display: block; margin-top: 12px; padding: 8px 10px; width: 100%; border: 1px solid #555; background: #000; color: #fff; font: inherit; font-size: 10px; cursor: pointer; }
-.reset-markers:disabled { opacity: 0.4; cursor: default; }
+.reset-markers { display: block; margin-top: 12px; padding: 8px 10px; width: 100%; border: 1px solid #fff; background: #000; color: #fff; font: inherit; font-size: 10px; cursor: pointer; }
+.reset-markers:disabled { opacity: 1; cursor: default; }
 .looper-header {
     display: flex;
     align-items: center;
@@ -2349,12 +2349,12 @@ value.charCodeAt(index)
     letter-spacing: -0.5px;
 }
 .looper-header span {
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.5px;
 }
 .description {
-    color: #999;
+    color: #fff;
     font-size: 11px;
     line-height: 1.5;
     margin: 12px 0 18px;
@@ -2372,13 +2372,13 @@ value.charCodeAt(index)
     touch-action: none;
 }
 .waveform.disabled {
-    opacity: 0.35;
+    opacity: 1;
     cursor: default;
 }
 .waveform-bar {
     flex: 1;
     min-width: 1px;
-    background: #555;
+    background: repeating-linear-gradient(#fff 0 1px, #000 1px 4px);
     pointer-events: none;
 }
 .waveform-bar.selected {
@@ -2388,7 +2388,7 @@ value.charCodeAt(index)
     position: absolute;
     top: 0;
     bottom: 0;
-    background: rgba(255, 255, 255, 0.08);
+    background: transparent;
     border-left: 1px solid #fff;
     border-right: 1px solid #fff;
     pointer-events: none;
@@ -2404,7 +2404,7 @@ value.charCodeAt(index)
 .time-labels {
     display: flex;
     justify-content: space-between;
-    color: #999;
+    color: #fff;
     font-size: 10px;
     margin-top: 6px;
 }
@@ -2421,7 +2421,7 @@ value.charCodeAt(index)
     min-width: 0;
 }
 .point-controls label span {
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.3px;
 }
@@ -2431,7 +2431,7 @@ value.charCodeAt(index)
     min-width: 0;
     background: #000;
     color: #fff;
-    border: 1px solid #555;
+    border: 1px solid #fff;
     border-radius: 0;
     padding: 10px;
     font: inherit;
@@ -2445,12 +2445,12 @@ value.charCodeAt(index)
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    border-top: 1px solid #333;
+    border-top: 1px solid #fff;
     margin-top: 18px;
     padding-top: 14px;
 }
 .loop-length span {
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.3px;
 }
@@ -2460,7 +2460,7 @@ value.charCodeAt(index)
     font-variant-numeric: tabular-nums;
 }
 .keyboard-section {
-    border-top: 1px solid #333;
+    border-top: 1px solid #fff;
     margin-top: 22px;
     padding-top: 16px;
 }
@@ -2470,7 +2470,7 @@ value.charCodeAt(index)
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.3px;
 }
@@ -2497,9 +2497,9 @@ value.charCodeAt(index)
     min-height: 32px;
     padding: 4px 0;
     background: #000;
-    border: 1px solid #555;
+    border: 1px solid #fff;
     border-radius: 0;
-    color: #aaa;
+    color: #fff;
     font: inherit;
     font-size: 11px;
     cursor: pointer;
@@ -2510,14 +2510,14 @@ value.charCodeAt(index)
     color: #000;
 }
 .position-controls button:disabled {
-    opacity: 0.4;
+    opacity: 1;
     cursor: default;
 }
 .pitch-step-panel {
     margin-top: 14px;
     padding: 14px 14px 12px;
-    background: #0c0c0c;
-    border: 1px solid #333;
+    background: #000;
+    border: 1px solid #fff;
 }
 .pitch-step-header {
     display: flex;
@@ -2527,7 +2527,7 @@ value.charCodeAt(index)
     margin-bottom: 15px;
 }
 .pitch-step-header label {
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.6px;
     cursor: pointer;
@@ -2539,7 +2539,7 @@ value.charCodeAt(index)
     font-variant-numeric: tabular-nums;
 }
 .pitch-step-header strong span {
-    color: #888;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.3px;
 }
@@ -2562,8 +2562,8 @@ value.charCodeAt(index)
         to right,
         #fff 0%,
         #fff var(--pitch-progress),
-        #444 var(--pitch-progress),
-        #444 100%
+        #000 var(--pitch-progress),
+        #000 100%
     );
 }
 .pitch-step-slider::-moz-range-track {
@@ -2574,8 +2574,8 @@ value.charCodeAt(index)
         to right,
         #fff 0%,
         #fff var(--pitch-progress),
-        #444 var(--pitch-progress),
-        #444 100%
+        #000 var(--pitch-progress),
+        #000 100%
     );
 }
 .pitch-step-slider::-webkit-slider-thumb {
@@ -2605,7 +2605,7 @@ value.charCodeAt(index)
     display: flex;
     justify-content: space-between;
     margin-top: 7px;
-    color: #777;
+    color: #fff;
     font-size: 9px;
     letter-spacing: 0.4px;
     font-variant-numeric: tabular-nums;
@@ -2620,7 +2620,7 @@ value.charCodeAt(index)
     min-height: 40px;
     padding: 6px;
     background: #000;
-    border: 1px solid #555;
+    border: 1px solid #fff;
     border-radius: 0;
     color: #fff;
     font: inherit;
@@ -2632,17 +2632,17 @@ value.charCodeAt(index)
     letter-spacing: 0.5px;
 }
 .pitch-controls button:disabled {
-    opacity: 0.4;
+    opacity: 1;
     cursor: default;
 }
 .keyboard-description {
     margin: 10px 0 0;
-    color: #777;
+    color: #fff;
     font-size: 10px;
     line-height: 1.5;
 }
 .direction-section {
-    border-top: 1px solid #333;
+    border-top: 1px solid #fff;
     margin-top: 22px;
     padding-top: 16px;
 }
@@ -2651,7 +2651,7 @@ value.charCodeAt(index)
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 12px;
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.3px;
 }
@@ -2673,9 +2673,9 @@ value.charCodeAt(index)
     min-width: 0;
     padding: 10px 4px;
     background: #000;
-    border: 1px solid #555;
+    border: 1px solid #fff;
     border-radius: 0;
-    color: #aaa;
+    color: #fff;
     font: inherit;
     font-size: 10px;
     cursor: pointer;
@@ -2687,7 +2687,7 @@ value.charCodeAt(index)
     color: #000;
 }
 .direction-controls button:disabled {
-    opacity: 0.4;
+    opacity: 1;
     cursor: default;
 }
 .direction-icon {
@@ -2697,13 +2697,13 @@ value.charCodeAt(index)
 }
 .direction-description {
     margin: 10px 0 0;
-    color: #777;
+    color: #fff;
     font-size: 10px;
     line-height: 1.5;
 }
 .export-info {
     margin: 18px 0 0;
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.2px;
 }
@@ -2726,7 +2726,7 @@ value.charCodeAt(index)
 }
 .actions button.active,
 .actions button:disabled {
-    opacity: 0.4;
+    opacity: 1;
     cursor: default;
 }
 .reset-button {
@@ -2735,20 +2735,19 @@ value.charCodeAt(index)
     padding: 0;
     background: transparent;
     border: 0;
-    color: #aaa;
+    color: #fff;
     font: inherit;
     font-size: 11px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration: none;
     cursor: pointer;
 }
 .reset-button:disabled {
-    opacity: 0.4;
+    opacity: 1;
     cursor: default;
 }
 .error {
     margin-top: 12px;
-    color: #ff9999;
+    color: #fff;
     font-size: 11px;
     line-height: 1.5;
 }
@@ -2783,7 +2782,7 @@ value.charCodeAt(index)
 }
 
 .envelope-section {
-    border-top: 1px solid #333;
+    border-top: 1px solid #fff;
     margin-top: 22px;
     padding-top: 16px;
 }
@@ -2794,7 +2793,7 @@ value.charCodeAt(index)
     gap: 12px;
 }
 .envelope-header {
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.4px;
     margin-bottom: 14px;
@@ -2803,36 +2802,36 @@ value.charCodeAt(index)
 .envelope-graph {
     width: 100%;
     height: 140px;
-    background: #0b0b0b;
-    border: 1px solid #333;
+    background: #000;
+    border: 1px solid #fff;
     box-sizing: border-box;
     touch-action: none;
     cursor: ew-resize;
 }
-.envelope-graph.disabled { opacity: 0.4; cursor: default; }
+.envelope-graph.disabled { opacity: 1; cursor: default; }
 .envelope-graph svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .envelope-grid-line {
     fill: none;
-    stroke: #333;
+    stroke: #fff;
     stroke-width: 0.7;
     stroke-dasharray: 3 4;
 }
-.envelope-fill { fill: #fff; fill-opacity: 0.1; }
+.envelope-fill { fill: none; }
 .envelope-line { fill: none; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.envelope-handle { fill: #fff; stroke: #111; stroke-width: 2; }
+.envelope-handle { fill: #fff; stroke: #fff; stroke-width: 2; }
 .envelope-values { margin-top: 12px; }
 .envelope-values > div { display: flex; flex-direction: column; gap: 5px; }
 .envelope-values > div:last-child { text-align: right; }
-.envelope-values span { font-size: 10px; color: #888; }
+.envelope-values span { font-size: 10px; color: #fff; }
 .envelope-values strong { font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.envelope-description { margin: 12px 0 0; color: #777; font-size: 10px; line-height: 1.5; }
+.envelope-description { margin: 12px 0 0; color: #fff; font-size: 10px; line-height: 1.5; }
 .waveform-zoom {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     margin: 12px 0 8px;
-    color: #999;
+    color: #fff;
     font-size: 10px;
     letter-spacing: 0.3px;
 }
@@ -2841,17 +2840,17 @@ value.charCodeAt(index)
     min-width: 30px;
     min-height: 28px;
     background: #000;
-    border: 1px solid #555;
+    border: 1px solid #fff;
     color: #fff;
     font: inherit;
     cursor: pointer;
 }
-.waveform-zoom-buttons button:disabled { opacity: 0.35; cursor: default; }
+.waveform-zoom-buttons button:disabled { opacity: 1; cursor: default; }
 .waveform-zoom-buttons strong { min-width: 42px; text-align: center; color: #fff; font-weight: 400; }
 .waveform-pan { width: 100%; margin: 0 0 10px; accent-color: #fff; }
 
 .looper-effects {
-    border: 1px solid #444;
+    border: 1px solid #fff;
     padding: 16px;
     margin: 16px 0 20px;
     display: grid;
@@ -2866,30 +2865,30 @@ value.charCodeAt(index)
 }
 .looper-effects-heading span, .dual-filter-heading span, .echo-header span {
     font-size: 10px;
-    color: #999;
+    color: #fff;
 }
 .filter-response svg {
     width: 100%;
     height: 145px;
     display: block;
-    background: #171717;
+    background: #000;
 }
 .filter-response-labels {
     display: flex;
     justify-content: space-between;
     font-size: 10px;
-    color: #999;
+    color: #fff;
     margin-top: 5px;
 }
 .dual-filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
-.filter-module { display: grid; gap: 14px; background: #171717; padding: 14px; min-width: 0; }
+.filter-module { display: grid; gap: 14px; background: #000; padding: 14px; min-width: 0; }
 .filter-module label, .echo-controls label { display: grid; gap: 8px; font-size: 12px; min-width: 0; }
-.filter-module select { width: 100%; background: #222; border: 1px solid #666; color: white; padding: 8px; }
-.filter-power { border: 1px solid #777; padding: 5px 9px; font-size: 10px; }
+.filter-module select { width: 100%; background: #000; border: 1px solid #fff; color: white; padding: 8px; }
+.filter-power { border: 1px solid #fff; padding: 5px 9px; font-size: 10px; }
 .filter-power.active { background: white; color: black; }
 .filter-module input, .echo-controls input { width: 100%; }
 .filter-module .control-heading, .echo-controls .control-heading { display: flex; justify-content: space-between; gap: 10px; }
-.echo-controls { border-top: 1px solid #444; padding-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.echo-controls { border-top: 1px solid #fff; padding-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .echo-header { grid-column: 1 / -1; }
 @media (max-width: 600px) {
     .dual-filter-grid { grid-template-columns: 1fr; }
@@ -2917,14 +2916,14 @@ value.charCodeAt(index)
     height: 3px;
     border: 0;
     border-radius: 0;
-    background: linear-gradient(to right, #fff 0%, #fff var(--range-progress, 0%), #555 var(--range-progress, 0%), #555 100%);
+    background: linear-gradient(to right, #fff 0%, #fff var(--range-progress, 0%), #000 var(--range-progress, 0%), #000 100%);
 }
 .looper-effects input[type="range"]::-moz-range-track,
 .waveform-pan::-moz-range-track {
     height: 3px;
     border: 0;
     border-radius: 0;
-    background: #555;
+    background: #000;
 }
 .looper-effects input[type="range"]::-moz-range-progress,
 .waveform-pan::-moz-range-progress {
@@ -2970,7 +2969,7 @@ value.charCodeAt(index)
 .stem-source-control button {
     background: #000;
     color: #fff;
-    border: 1px solid #777;
+    border: 1px solid #fff;
     padding: 8px;
     cursor: pointer;
 }

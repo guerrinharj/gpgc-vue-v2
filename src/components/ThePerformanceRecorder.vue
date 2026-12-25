@@ -190,13 +190,13 @@ export default {
 <style scoped>
 .performance-recorder { padding-top: 18px; color: #fff; }
 .recorder-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
-.status { font-size: 10px; color: #999; letter-spacing: 0.5px; }
-.status.recording { color: #ff5555; }
-.description { margin: 15px 0; color: #999; font-size: 11px; line-height: 1.5; letter-spacing: 0; }
+.status { font-size: 10px; color: #fff; letter-spacing: 0.5px; }
+.status.recording { color: #fff; }
+.description { margin: 15px 0; color: #fff; font-size: 11px; line-height: 1.5; letter-spacing: 0; }
 .clock { margin: 20px 0; font-size: 32px; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.controls button, .download { border: 1px solid #666; background: #202020; color: #fff; padding: 10px 4px; font-size: 11px; cursor: pointer; }
-.controls button:disabled, .download:disabled { opacity: 0.4; cursor: default; }
+.controls button, .download { border: 1px solid #fff; background: #000; color: #fff; padding: 10px 4px; font-size: 11px; cursor: pointer; }
+.controls button:disabled, .download:disabled { opacity: 1; cursor: default; }
 .download { width: 100%; margin-top: 8px; }
-.message { margin: 14px 0 0; color: #aaa; font-size: 11px; line-height: 1.5; }
+.message { margin: 14px 0 0; color: #fff; font-size: 11px; line-height: 1.5; }
 </style>

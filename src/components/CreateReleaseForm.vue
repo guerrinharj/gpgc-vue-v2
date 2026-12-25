@@ -315,7 +315,7 @@ export default {
     margin: 1rem;
     padding: 0.5rem;
     font-size: 1rem;
-    background-color: red;
+    background-color: #000;
     color: white;
     border: none;
     cursor: pointer;
@@ -330,7 +330,7 @@ export default {
     font-size: 1rem;
     color: white;
     background-color: black;
-    border: 1px solid grey;
+    border: 1px solid #fff;
     cursor: pointer;
     transition: background-color 0.3s ease, color 0.3s ease;
 }

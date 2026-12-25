@@ -44,11 +44,13 @@ function draw() {
     context.fillStyle = '#000';
     context.fillRect(0, 0, width, height);
     if (deck.loop) {
-        context.fillStyle = '#303030';
+        context.fillStyle = '#fff';
         const left = xTime(deck.loop.start);
-        context.fillRect(left, 0, xTime(deck.loop.end) - left, height);
+        const span = xTime(deck.loop.end) - left;
+        context.fillRect(left, 0, span, 3);
+        context.fillRect(left, height - 3, span, 3);
     }
-    context.fillStyle = '#494949';
+    context.fillStyle = '#fff';
     context.fillRect(0, center, width, 1);
     if (beatMode) {
         for (let beat = Math.ceil(playBeat - zoom / 2); beat <= playBeat + zoom / 2; beat++) {
@@ -56,10 +58,8 @@ function draw() {
             if (time < 0 || time > deck.duration) continue;
             const x = Math.round(xTime(time));
             const accent = modulo(beat - deck.downbeat, 4) === 0;
-            context.fillStyle = accent ? '#777' : '#343434';
-            context.fillRect(x, 0, 1, height);
+            context.fillRect(x, 0, 1, accent ? height : 8);
             if (accent && height > 40) {
-                context.fillStyle = '#b9b9b9';
                 context.font = '11px "Times New Roman"';
                 context.fillText(String(Math.floor((beat - deck.downbeat) / 4) + 1), x + 4, 12);
             }
@@ -79,7 +79,7 @@ function draw() {
                 : maximum(analysis.peaks, analysis.peakSeconds, timeX(x), timeX(x + step));
             if (!peak) continue;
             const bar = Math.max(1, peak ** 0.85 * (height * 0.42));
-            context.fillStyle = overview && x > xTime(deck.time) ? '#888' : '#fff';
+            if (overview && x > xTime(deck.time) && x % (step * 2)) continue;
             context.fillRect(x, center - bar, step - 1, bar * 2);
         }
     }

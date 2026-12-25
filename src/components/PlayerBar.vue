@@ -1356,7 +1356,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 }
 .player-face {
     position: absolute;
-    border: 1px solid #444;
+    border: 1px solid #fff;
     backface-visibility: hidden;
 }
 .player-face--left,
@@ -1367,12 +1367,12 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 }
 .player-face--left {
     left: calc(-1 * var(--half-depth));
-    background: #252525;
+    background: #000;
     transform: translateZ(calc(-1 * var(--half-depth))) rotateY(-90deg);
 }
 .player-face--right {
     right: calc(-1 * var(--half-depth));
-    background: #171717;
+    background: #000;
     transform: translateZ(calc(-1 * var(--half-depth))) rotateY(90deg);
 }
 .player-face--top,
@@ -1383,17 +1383,17 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 }
 .player-face--top {
     top: calc(-1 * var(--half-depth));
-    background: #303030;
+    background: #000;
     transform: translateZ(calc(-1 * var(--half-depth))) rotateX(90deg);
 }
 .player-face--bottom {
     bottom: calc(-1 * var(--half-depth));
-    background: #1d1d1d;
+    background: #000;
     transform: translateZ(calc(-1 * var(--half-depth))) rotateX(-90deg);
 }
 .player-face--back {
     inset: 0;
-    background: #111;
+    background: #000;
     transform: translateZ(calc(-1 * var(--depth))) rotateY(180deg);
 }
 .audio-player {
@@ -1409,7 +1409,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     letter-spacing: -1px;
     padding: 20px;
     scrollbar-width: thin;
-    scrollbar-color: #555 #000;
+    scrollbar-color: #fff #000;
 }
 .audio-player input[type='range'] {
     appearance: none;
@@ -1457,7 +1457,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     border-radius: 50%;
 }
 .audio-player input[type='range']:disabled {
-    opacity: 0.35;
+    opacity: 1;
     cursor: default;
 }
 .audio-player .seek-line input[type='range'] {
@@ -1512,17 +1512,16 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     letter-spacing: 0;
 }
 .transport button:disabled {
-    opacity: 0.55;
+    opacity: 1;
     cursor: default;
 }
 .shuffle-button.active {
-    text-decoration: underline;
-    text-underline-offset: 5px;
+    font-weight: 700;
 }
 .shuffle-status {
     margin: 10px 0 0;
     font-size: 12px;
-    color: #aaa;
+    color: #fff;
     letter-spacing: -0.5px;
 }
 .seek-line {
@@ -1564,7 +1563,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 .tools-chevron {
     margin-left: 1px;
     font-size: 15px;
-    color: #aaa;
+    color: #fff;
     letter-spacing: 0;
 }
 .volume-label {
@@ -1579,7 +1578,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     width: 65px;
 }
 .audio-tools-panel {
-    border-top: 1px solid #444;
+    border-top: 1px solid #fff;
     margin-top: 17px;
     padding-top: 14px;
 }
@@ -1591,7 +1590,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     font-size: 11px;
 }
 .tools-panel-heading button {
-    color: #aaa;
+    color: #fff;
     font-size: 11px;
     cursor: pointer;
 }
@@ -1609,9 +1608,9 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     min-width: 0;
     min-height: 67px;
     padding: 11px 5px;
-    background: #222;
+    background: #000;
     border: 1px solid transparent;
-    color: #bbb;
+    color: #fff;
     font-size: 11px;
     font-weight: 500;
     letter-spacing: -0.2px;
@@ -1645,20 +1644,19 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     letter-spacing: -0.5px;
 }
 .heading-action {
-    color: #aaa;
+    color: #fff;
     font-size: 12px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration: none;
 }
 .tool-description {
     margin: -7px 0 18px;
-    color: #999;
+    color: #fff;
     font-size: 11px;
     line-height: 1.5;
     letter-spacing: 0;
 }
 .tool-empty {
-    color: #999;
+    color: #fff;
     font-size: 12px;
     line-height: 1.5;
 }
@@ -1683,7 +1681,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 }
 .player-effects output {
     font-size: 11px;
-    color: #aaa;
+    color: #fff;
     white-space: nowrap;
 }
 .player-effects input {
@@ -1695,7 +1693,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px 16px;
     padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    border-top: 1px solid #fff;
 }
 .echo-header {
     grid-column: 1 / -1;
@@ -1710,14 +1708,14 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 }
 .echo-header > span {
     font-size: 10px;
-    color: #888;
+    color: #fff;
     letter-spacing: 0.4px;
 }
 .echo-controls label:first-of-type {
     grid-column: 1 / -1;
 }
 .vinyl-section {
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    border-top: 1px solid #fff;
     padding-top: 20px;
     margin-top: 27px;
 }
@@ -1736,12 +1734,12 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     font-size: 10px;
     font-weight: 400;
     letter-spacing: 0.5px;
-    color: #aaa;
+    color: #fff;
 }
 .mode-switch {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid #fff;
     margin-bottom: 22px;
 }
 .mode-switch button {
@@ -1753,7 +1751,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     color 180ms ease;
 }
 .mode-switch button + button {
-    border-left: 1px solid rgba(255, 255, 255, 0.3);
+    border-left: 1px solid #fff;
 }
 .mode-switch button.active {
     background: #fff;
@@ -1778,7 +1776,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     display: flex;
     justify-content: space-between;
     font-size: 10px;
-    color: #888;
+    color: #fff;
     letter-spacing: 0;
     margin-top: 9px;
 }
@@ -1792,13 +1790,13 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     display: flex;
     flex-direction: column;
     gap: 7px;
-    background: #202020;
+    background: #000;
     padding: 13px;
     min-width: 0;
 }
 .pitch-readout span {
     font-size: 10px;
-    color: #999;
+    color: #fff;
     letter-spacing: 0.3px;
 }
 .pitch-readout strong {
@@ -1811,7 +1809,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
     margin: 17px 0 0;
     font-size: 11px;
     line-height: 1.5;
-    color: #888;
+    color: #fff;
     letter-spacing: -0.2px;
 }
 .looper-content {
@@ -1825,7 +1823,7 @@ node.Q.setTargetAtTime(settings.q, now, 0.015);
 .player-error {
     font-size: 12px;
     letter-spacing: -0.5px;
-    color: #aaa;
+    color: #fff;
     margin: 9px 0 0;
 }
 input[type='range'] {
@@ -1840,8 +1838,8 @@ input[type='range'] {
     to right,
     #fff 0%,
     #fff var(--range-progress, 50%),
-    #444 var(--range-progress, 50%),
-    #444 100%
+    #000 var(--range-progress, 50%),
+    #000 100%
     );
     cursor: pointer;
 }
@@ -1864,7 +1862,7 @@ input[type='range']::-webkit-slider-thumb {
 }
 input[type='range']::-moz-range-track {
     height: 2px;
-    background: #444;
+    background: #000;
     border: 0;
 }
 input[type='range']::-moz-range-progress {
@@ -1879,7 +1877,7 @@ input[type='range']::-moz-range-thumb {
     border-radius: 50%;
 }
 input[type='range']:disabled {
-    opacity: 0.35;
+    opacity: 1;
     cursor: default;
 }
 button:focus-visible,
@@ -2052,7 +2050,7 @@ input:focus-visible {
     }
 
     .mini-play:disabled {
-        opacity: 0.4;
+        opacity: 1;
     }
 
     .mini-track {
