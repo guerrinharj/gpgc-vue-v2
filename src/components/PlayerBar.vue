@@ -581,6 +581,7 @@ export default {
             window.addEventListener('touchstart', updatePlayerTouch, { passive: true });
             window.addEventListener('touchmove', updatePlayerTouch, { passive: true });
             document.documentElement.addEventListener('pointerleave', resetPlayerTilt);
+            document.addEventListener('click', collapsePlayerOnOutsideClick, true);
             window.addEventListener('pointerup', releasePlayerPose, true);
             window.addEventListener('pointercancel', releasePlayerPose, true);
             window.addEventListener('blur', releasePlayerPose);
@@ -607,6 +608,7 @@ export default {
             window.removeEventListener('touchstart', updatePlayerTouch);
             window.removeEventListener('touchmove', updatePlayerTouch);
             document.documentElement.removeEventListener('pointerleave', resetPlayerTilt);
+            document.removeEventListener('click', collapsePlayerOnOutsideClick, true);
             window.removeEventListener('pointerup', releasePlayerPose, true);
             window.removeEventListener('pointercancel', releasePlayerPose, true);
             window.removeEventListener('blur', releasePlayerPose);
@@ -631,6 +633,14 @@ export default {
         const loopPlaying = ref(false);
         const showAudioTools = ref(false);
         const mobileExpanded = ref(false);
+
+        function collapsePlayerOnOutsideClick(event) {
+            if (!mobileExpanded.value && !showAudioTools.value) return;
+            if (playerScene.value?.contains(event.target)) return;
+
+            mobileExpanded.value = false;
+            showAudioTools.value = false;
+        }
 
         function toggleMobilePlayer() {
             mobileExpanded.value = !mobileExpanded.value;

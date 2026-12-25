@@ -1010,7 +1010,6 @@ export default {
     text-align: left;
     width: 100%;
     padding: 10px 0;
-    border-bottom: 1px solid #555;
     font-size: 20px;
     line-height: 1.14;
     letter-spacing: -1px;

@@ -419,9 +419,13 @@ export default {
             output: scoreOutput,
             pitch: scorePitch,
             enabled: soundEnabled,
-            requested: soundRequested,
+            requested: scoreRequested,
         } = inject(staffAudioKey);
         const soundLoading = ref(false);
+        const mobileLayout = window.matchMedia('(max-width: 768px)');
+        const isMobile = ref(mobileLayout.matches);
+        const updateLayout = () => { isMobile.value = mobileLayout.matches; };
+        const soundRequested = computed(() => !isMobile.value && scoreRequested.value);
         const audioSupported = computed(() => Boolean(scoreOutput.value));
         let staffAudioLoad = null;
         let staffAudio = null;
@@ -519,7 +523,7 @@ export default {
             } catch (error) {
                 if (load.signal.aborted) return;
                 stopStaffAudio();
-                soundRequested.value = false;
+                scoreRequested.value = false;
                 console.warn('Score audio:', error);
             }
         }
@@ -532,7 +536,7 @@ export default {
         }
 
         function toggleSound() {
-            soundRequested.value = !soundRequested.value;
+            scoreRequested.value = !soundRequested.value;
             unlockStaffAudio();
         }
 
@@ -1208,6 +1212,7 @@ export default {
         );
 
         onMounted(async () => {
+            mobileLayout.addEventListener('change', updateLayout);
             window.addEventListener('pointerup', unlockStaffAudio);
             window.addEventListener('keydown', unlockStaffAudio);
             window.addEventListener(
@@ -1225,6 +1230,7 @@ export default {
         });
 
         onBeforeUnmount(() => {
+            mobileLayout.removeEventListener('change', updateLayout);
             detailRequest += 1;
             stopStaffAudio();
 
@@ -1465,8 +1471,8 @@ export default {
 .spatial-controls {
     position: absolute;
     top: calc(24px + env(safe-area-inset-top, 0px));
-    left: env(safe-area-inset-left, 0px);
-    right: env(safe-area-inset-right, 0px);
+    right: calc(20px + env(safe-area-inset-right, 0px));
+    width: min(340px, 100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
     z-index: 12;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1475,7 +1481,7 @@ export default {
 }
 
 .spatial-staff {
-    --staff-scale: 1;
+    --staff-scale: 0.8;
     --staff-height: 54px;
     position: relative;
     grid-column: 1 / -1;
@@ -1624,7 +1630,6 @@ export default {
 }
 
 .spatial-scroll-count {
-    margin-left: 20px;
     font-size: 9px;
     line-height: 16px;
     letter-spacing: 0;
@@ -1634,7 +1639,6 @@ export default {
 }
 
 .spatial-arrows {
-    margin-right: 20px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1678,8 +1682,14 @@ export default {
 /* MOBILE */
 
 @media (max-width: 768px) {
-    .spatial-staff {
-        --staff-scale: 0.8;
+    .spatial-controls {
+        width: min(200px, 100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+        row-gap: 0;
+    }
+
+    .spatial-staff,
+    .spatial-arrows .spatial-sound {
+        display: none;
     }
 
     .spatial-release {
